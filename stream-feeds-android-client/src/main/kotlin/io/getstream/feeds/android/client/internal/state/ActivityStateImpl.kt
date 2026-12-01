@@ -72,6 +72,15 @@ internal class ActivityStateImpl(
     override val poll: StateFlow<PollData?>
         get() = _poll.asStateFlow()
 
+    /**
+     * Replaces the activity and its poll with [activity], a complete response from the API. Unlike
+     * [onActivityUpdated], it keeps none of the current user's data from the loaded activity.
+     */
+    fun setActivity(activity: ActivityData) {
+        _activity.update { activity }
+        _poll.update { activity.poll }
+    }
+
     override fun onActivityRemoved() {
         _activity.update { null }
         _poll.update { null }
