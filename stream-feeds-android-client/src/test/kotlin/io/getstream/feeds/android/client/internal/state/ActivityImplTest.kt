@@ -120,6 +120,58 @@ internal class ActivityImplTest {
             coVerify(exactly = 1) { activityCommentListImpl.get() }
         }
 
+    @Test
+    fun `on refetch of a hidden activity, then keep it hidden`() = runTest {
+        setupActivity(activityData("activityId"))
+        val request = ActivityFeedbackRequest(hide = true)
+        coEvery { activitiesRepository.activityFeedback("activityId", request) } returns
+            Result.success(Unit)
+        activity.activityFeedback(request)
+        val refetched = activityData("activityId", hidden = false)
+        coEvery { activitiesRepository.getActivity("activityId", "fr") } returns
+            Result.success(refetched)
+
+        activity.refetch()
+
+        assertEquals(refetched.copy(hidden = true), activity.state.activity.value)
+    }
+
+    @Test
+    fun `on refetch of a translated activity, then keep the translations`() = runTest {
+        setupActivity(activityData("activityId", text = "Hello"))
+        val translated =
+            activityData("activityId", text = "Hello")
+                .copy(originalLanguage = "en", translations = mapOf("de" to "Hallo"))
+        coEvery { activitiesRepository.translateActivity("activityId", "de") } returns
+            Result.success(translated)
+        activity.translate("de")
+        coEvery { activitiesRepository.getActivity("activityId", "fr") } returns
+            Result.success(activityData("activityId", text = "Hello"))
+
+        activity.refetch()
+
+        assertEquals(translated, activity.state.activity.value)
+    }
+
+    @Test
+    fun `on refetch of a translated activity with a new text, then drop the translations`() =
+        runTest {
+            setupActivity(activityData("activityId", text = "Hello"))
+            val translated =
+                activityData("activityId", text = "Hello")
+                    .copy(originalLanguage = "en", translations = mapOf("de" to "Hallo"))
+            coEvery { activitiesRepository.translateActivity("activityId", "de") } returns
+                Result.success(translated)
+            activity.translate("de")
+            val refetched = activityData("activityId", text = "Goodbye")
+            coEvery { activitiesRepository.getActivity("activityId", "fr") } returns
+                Result.success(refetched)
+
+            activity.refetch()
+
+            assertEquals(refetched, activity.state.activity.value)
+        }
+
     @Test(expected = IllegalStateException::class)
     fun `on refetch when the request fails, then throw`() = runTest {
         setupActivity(activityData("activityId"))

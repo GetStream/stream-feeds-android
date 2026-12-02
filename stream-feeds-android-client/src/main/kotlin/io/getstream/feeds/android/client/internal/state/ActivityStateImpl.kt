@@ -28,6 +28,7 @@ import io.getstream.feeds.android.client.api.state.ActivityCommentListState
 import io.getstream.feeds.android.client.api.state.ActivityState
 import io.getstream.feeds.android.client.internal.model.FeedOwnValues
 import io.getstream.feeds.android.client.internal.model.deleteBookmark
+import io.getstream.feeds.android.client.internal.model.keepsTranslations
 import io.getstream.feeds.android.client.internal.model.removeComment
 import io.getstream.feeds.android.client.internal.model.removeCommentReaction
 import io.getstream.feeds.android.client.internal.model.removeOwnBookmarksInFolder
@@ -74,10 +75,32 @@ internal class ActivityStateImpl(
 
     /**
      * Replaces the activity and its poll with [activity], a complete response from the API. Unlike
-     * [onActivityUpdated], it keeps none of the current user's data from the loaded activity.
+     * [onActivityUpdated], it takes the current user's reactions, bookmarks and poll votes from
+     * [activity]. It keeps what a single-activity response does not carry: [ActivityData.hidden],
+     * and the loaded translations while the text is unchanged.
      */
     fun setActivity(activity: ActivityData) {
-        _activity.update { activity }
+        _activity.update { current ->
+            if (current == null) {
+                activity
+            } else {
+                val keepTranslations =
+                    keepsTranslations(
+                        text = current.text,
+                        updatedText = activity.text,
+                        updatedTranslations = activity.translations,
+                        updatedOriginalLanguage = activity.originalLanguage,
+                    )
+                activity.copy(
+                    hidden = current.hidden,
+                    originalLanguage =
+                        if (keepTranslations) current.originalLanguage
+                        else activity.originalLanguage,
+                    translations =
+                        if (keepTranslations) current.translations else activity.translations,
+                )
+            }
+        }
         _poll.update { activity.poll }
     }
 
