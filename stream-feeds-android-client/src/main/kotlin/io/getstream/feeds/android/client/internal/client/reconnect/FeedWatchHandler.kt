@@ -96,7 +96,11 @@ internal class FeedWatchHandler(
     }
 
     private suspend fun rewatch(id: FeedId): Result<GetOrCreateInfo> =
-        rewatch(id) { feedsRepository.getOrCreateFeed(FeedQuery(id, watch = true)).getOrThrow() }
+        rewatch(id) {
+            // The response is not used, so it does not need the followers and the following
+            val query = FeedQuery(id, followerLimit = 0, followingLimit = 0, watch = true)
+            feedsRepository.getOrCreateFeed(query).getOrThrow()
+        }
 
     companion object {
         private val retryPolicy = StreamRetryPolicy.exponential(maxRetries = 3)

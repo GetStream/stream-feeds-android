@@ -62,6 +62,30 @@ internal class ReadOptionsMappingTest {
     }
 
     @Test
+    fun `feed query asks for 10 followers and 10 following by default`() {
+        val requests =
+            listOf(
+                FeedQuery(fid = FeedId("user:1")).toRequest(),
+                FeedQuery(group = "user", id = "1").toRequest(),
+            )
+
+        requests.forEach { request ->
+            assertEquals(10, request.followersPagination?.limit)
+            assertEquals(10, request.followingPagination?.limit)
+        }
+    }
+
+    @Test
+    fun `feed query with null follow limits sends no follow pagination`() {
+        val request =
+            FeedQuery(fid = FeedId("user:1"), followerLimit = null, followingLimit = null)
+                .toRequest()
+
+        assertNull(request.followersPagination)
+        assertNull(request.followingPagination)
+    }
+
+    @Test
     fun `feed query sends no read options by default`() {
         val request = FeedQuery(fid = FeedId("user:1")).toRequest()
 
