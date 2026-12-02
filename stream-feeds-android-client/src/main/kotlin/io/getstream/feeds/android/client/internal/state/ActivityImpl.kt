@@ -29,6 +29,8 @@ import io.getstream.feeds.android.client.api.model.ThreadedCommentData
 import io.getstream.feeds.android.client.api.model.request.ActivityAddCommentRequest
 import io.getstream.feeds.android.client.api.state.Activity
 import io.getstream.feeds.android.client.api.state.ActivityState
+import io.getstream.feeds.android.client.internal.client.reconnect.ReconnectionRefetchHandler
+import io.getstream.feeds.android.client.internal.client.reconnect.Refetchable
 import io.getstream.feeds.android.client.internal.model.addOption
 import io.getstream.feeds.android.client.internal.model.removeOption
 import io.getstream.feeds.android.client.internal.model.updateOption
@@ -70,6 +72,8 @@ import io.getstream.feeds.android.network.models.UpdatePollRequest
  * @property pollsRepository The repository used to fetch and manage polls.
  * @property commentList The list of comments associated with this activity.
  * @property subscriptionManager The manager for state update subscriptions.
+ * @property reconnectionRefetchHandler The handler that refetches the activity after a
+ *   reconnection.
  */
 internal class ActivityImpl(
     override val activityId: String,
@@ -82,7 +86,8 @@ internal class ActivityImpl(
     private val feedOwnValuesRepository: FeedOwnValuesRepository,
     private val commentList: ActivityCommentListImpl,
     private val subscriptionManager: StreamSubscriptionManager<StateUpdateEventListener>,
-) : Activity {
+    private val reconnectionRefetchHandler: ReconnectionRefetchHandler,
+) : Activity, Refetchable {
 
     private val _state: ActivityStateImpl = ActivityStateImpl(currentUserId, commentList.state)
 
@@ -91,6 +96,7 @@ internal class ActivityImpl(
 
     init {
         subscriptionManager.subscribe(eventHandler)
+        reconnectionRefetchHandler.register(this)
     }
 
     override val state: ActivityState
@@ -105,6 +111,17 @@ internal class ActivityImpl(
         // Query the comments as well (state will be updated automatically)
         queryComments()
         return activity
+    }
+
+    /**
+     * Loads the activity again if it is loaded, and replaces the loaded one with it. The comments
+     * are refetched by [commentList], which is registered for a refetch on its own.
+     */
+    override suspend fun refetch() {
+        if (_state.activity.value == null) return
+        val activity = activitiesRepository.getActivity(activityId, language).getOrThrow()
+        _state.setActivity(activity)
+        activity.currentFeed?.let(feedOwnValuesRepository::cache)
     }
 
     override suspend fun queryComments(): Result<List<ThreadedCommentData>> {

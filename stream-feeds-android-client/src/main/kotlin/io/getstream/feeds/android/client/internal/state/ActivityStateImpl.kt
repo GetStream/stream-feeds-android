@@ -28,6 +28,7 @@ import io.getstream.feeds.android.client.api.state.ActivityCommentListState
 import io.getstream.feeds.android.client.api.state.ActivityState
 import io.getstream.feeds.android.client.internal.model.FeedOwnValues
 import io.getstream.feeds.android.client.internal.model.deleteBookmark
+import io.getstream.feeds.android.client.internal.model.refreshWith
 import io.getstream.feeds.android.client.internal.model.removeComment
 import io.getstream.feeds.android.client.internal.model.removeCommentReaction
 import io.getstream.feeds.android.client.internal.model.removeOwnBookmarksInFolder
@@ -71,6 +72,17 @@ internal class ActivityStateImpl(
 
     override val poll: StateFlow<PollData?>
         get() = _poll.asStateFlow()
+
+    /**
+     * Replaces the activity and its poll with [activity], a complete response from the API. Unlike
+     * [onActivityUpdated], it takes the current user's reactions, bookmarks and poll votes from
+     * [activity]. It keeps what a single-activity response does not carry: [ActivityData.hidden],
+     * and the loaded translations while the text is unchanged.
+     */
+    fun setActivity(activity: ActivityData) {
+        _activity.update { current -> current?.refreshWith(activity) ?: activity }
+        _poll.update { activity.poll }
+    }
 
     override fun onActivityRemoved() {
         _activity.update { null }

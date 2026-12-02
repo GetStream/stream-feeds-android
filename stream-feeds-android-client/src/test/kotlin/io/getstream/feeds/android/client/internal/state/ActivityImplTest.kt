@@ -17,10 +17,12 @@
 package io.getstream.feeds.android.client.internal.state
 
 import io.getstream.feeds.android.client.api.file.FeedUploadPayload
+import io.getstream.feeds.android.client.api.model.ActivityData
 import io.getstream.feeds.android.client.api.model.FeedId
 import io.getstream.feeds.android.client.api.model.PollData
 import io.getstream.feeds.android.client.api.model.ThreadedCommentData
 import io.getstream.feeds.android.client.api.model.request.ActivityAddCommentRequest
+import io.getstream.feeds.android.client.internal.client.reconnect.ReconnectionRefetchHandler
 import io.getstream.feeds.android.client.internal.repository.ActivitiesRepository
 import io.getstream.feeds.android.client.internal.repository.CommentsRepository
 import io.getstream.feeds.android.client.internal.repository.FeedOwnValuesRepository
@@ -58,6 +60,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 internal class ActivityImplTest {
@@ -70,6 +73,7 @@ internal class ActivityImplTest {
         every { state } returns commentListState
     }
     private val stateEventListener: StateUpdateEventListener = mockk(relaxed = true)
+    private val reconnectionRefetchHandler: ReconnectionRefetchHandler = mockk(relaxed = true)
     private val fid = FeedId("group:feed")
 
     private val activity =
@@ -84,7 +88,98 @@ internal class ActivityImplTest {
             feedOwnValuesRepository = feedOwnValuesRepository,
             commentList = activityCommentListImpl,
             subscriptionManager = TestSubscriptionManager(stateEventListener),
+            reconnectionRefetchHandler = reconnectionRefetchHandler,
         )
+
+    @Test
+    fun `on creation, then register the activity for a refetch`() {
+        verify { reconnectionRefetchHandler.register(activity) }
+    }
+
+    @Test
+    fun `on refetch with no activity loaded, then do not query`() = runTest {
+        activity.refetch()
+
+        coVerify(exactly = 0) { activitiesRepository.getActivity(any(), any()) }
+    }
+
+    @Test
+    fun `on refetch, then replace the activity and leave the comments to the comment list`() =
+        runTest {
+            val reaction = feedsReactionData("activityId")
+            val poll = pollData("poll-1")
+            setupActivity(activityData("activityId", poll = poll, ownReactions = listOf(reaction)))
+            val refetched = activityData("activityId", text = "new")
+            coEvery { activitiesRepository.getActivity("activityId", "fr") } returns
+                Result.success(refetched)
+
+            activity.refetch()
+
+            assertEquals(refetched, activity.state.activity.value)
+            assertNull(activity.state.poll.value)
+            coVerify(exactly = 1) { activityCommentListImpl.get() }
+        }
+
+    @Test
+    fun `on refetch of a hidden activity, then keep it hidden`() = runTest {
+        setupActivity(activityData("activityId"))
+        val request = ActivityFeedbackRequest(hide = true)
+        coEvery { activitiesRepository.activityFeedback("activityId", request) } returns
+            Result.success(Unit)
+        activity.activityFeedback(request)
+        val refetched = activityData("activityId", hidden = false)
+        coEvery { activitiesRepository.getActivity("activityId", "fr") } returns
+            Result.success(refetched)
+
+        activity.refetch()
+
+        assertEquals(refetched.copy(hidden = true), activity.state.activity.value)
+    }
+
+    @Test
+    fun `on refetch of a translated activity, then keep the translations`() = runTest {
+        setupActivity(activityData("activityId", text = "Hello"))
+        val translated =
+            activityData("activityId", text = "Hello")
+                .copy(originalLanguage = "en", translations = mapOf("de" to "Hallo"))
+        coEvery { activitiesRepository.translateActivity("activityId", "de") } returns
+            Result.success(translated)
+        activity.translate("de")
+        coEvery { activitiesRepository.getActivity("activityId", "fr") } returns
+            Result.success(activityData("activityId", text = "Hello"))
+
+        activity.refetch()
+
+        assertEquals(translated, activity.state.activity.value)
+    }
+
+    @Test
+    fun `on refetch of a translated activity with a new text, then drop the translations`() =
+        runTest {
+            setupActivity(activityData("activityId", text = "Hello"))
+            val translated =
+                activityData("activityId", text = "Hello")
+                    .copy(originalLanguage = "en", translations = mapOf("de" to "Hallo"))
+            coEvery { activitiesRepository.translateActivity("activityId", "de") } returns
+                Result.success(translated)
+            activity.translate("de")
+            val refetched = activityData("activityId", text = "Goodbye")
+            coEvery { activitiesRepository.getActivity("activityId", "fr") } returns
+                Result.success(refetched)
+
+            activity.refetch()
+
+            assertEquals(refetched, activity.state.activity.value)
+        }
+
+    @Test(expected = IllegalStateException::class)
+    fun `on refetch when the request fails, then throw`() = runTest {
+        setupActivity(activityData("activityId"))
+        coEvery { activitiesRepository.getActivity(any(), any()) } returns
+            Result.failure(IllegalStateException("failed"))
+
+        activity.refetch()
+    }
 
     @Test
     fun `on addComment, delegate to repository and notify state`() = runTest {
@@ -514,6 +609,13 @@ internal class ActivityImplTest {
         val activityWithPoll = activityData("activityId", poll = poll)
         coEvery { activitiesRepository.getActivity("activityId", "fr") } returns
             Result.success(activityWithPoll)
+        coEvery { activityCommentListImpl.get() } returns Result.success(emptyList())
+        activity.get()
+    }
+
+    private suspend fun setupActivity(data: ActivityData) {
+        coEvery { activitiesRepository.getActivity("activityId", "fr") } returns
+            Result.success(data)
         coEvery { activityCommentListImpl.get() } returns Result.success(emptyList())
         activity.get()
     }

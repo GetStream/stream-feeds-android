@@ -274,6 +274,7 @@ internal class FeedsClientImpl(
             pollsRepository = pollsRepository,
             feedOwnValuesRepository = feedOwnValuesRepository,
             subscriptionManager = stateEventsSubscriptionManager,
+            reconnectionRefetchHandler = reconnectionRefetchHandler,
             commentList =
                 ActivityCommentListImpl(
                     query =
