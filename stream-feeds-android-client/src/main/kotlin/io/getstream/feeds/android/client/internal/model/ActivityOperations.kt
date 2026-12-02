@@ -133,27 +133,38 @@ internal fun ActivityData.update(
             updated.currentFeed?.let { this.currentFeed?.update(it) ?: it }
         }
 
-    val keepTranslations =
-        keepsTranslations(text, updated.text, updated.translations, updated.originalLanguage)
+    return refreshWith(updated)
+        .copy(
+            ownBookmarks = ownBookmarks,
+            ownReactions = ownReactions,
+            friendReactions = friendReactions,
+            friendReactionCount = friendReactionCount,
+            isRead = updated.isRead ?: isRead,
+            isSeen = updated.isSeen ?: isSeen,
+            isWatched = updated.isWatched ?: isWatched,
+            position = updated.position ?: position,
+            reasons = updated.reasons.ifEmpty { reasons },
+            scoreVars = updated.scoreVars.ifEmpty { scoreVars },
+            selectorSource = updated.selectorSource ?: selectorSource,
+            topLevelCommentCount = updated.topLevelCommentCount ?: topLevelCommentCount,
+            poll = updated.poll?.let { poll?.update(it) ?: it },
+            currentFeed = updatedCurrentFeed,
+        )
+}
 
-    return updated.copy(
-        originalLanguage = if (keepTranslations) originalLanguage else updated.originalLanguage,
-        translations = if (keepTranslations) translations else updated.translations,
-        ownBookmarks = ownBookmarks,
-        ownReactions = ownReactions,
-        friendReactions = friendReactions,
-        friendReactionCount = friendReactionCount,
+/**
+ * Returns [fetched], a complete single-activity response, with the two things such a response does
+ * not carry taken from this activity: [ActivityData.hidden], which it always returns as `false`,
+ * and the loaded translations, which are kept while the text is unchanged.
+ */
+internal fun ActivityData.refreshWith(fetched: ActivityData): ActivityData {
+    val keepTranslations =
+        keepsTranslations(text, fetched.text, fetched.translations, fetched.originalLanguage)
+
+    return fetched.copy(
         hidden = hidden,
-        isRead = updated.isRead ?: isRead,
-        isSeen = updated.isSeen ?: isSeen,
-        isWatched = updated.isWatched ?: isWatched,
-        position = updated.position ?: position,
-        reasons = updated.reasons.ifEmpty { reasons },
-        scoreVars = updated.scoreVars.ifEmpty { scoreVars },
-        selectorSource = updated.selectorSource ?: selectorSource,
-        topLevelCommentCount = updated.topLevelCommentCount ?: topLevelCommentCount,
-        poll = updated.poll?.let { poll?.update(it) ?: it },
-        currentFeed = updatedCurrentFeed,
+        originalLanguage = if (keepTranslations) originalLanguage else fetched.originalLanguage,
+        translations = if (keepTranslations) translations else fetched.translations,
     )
 }
 
