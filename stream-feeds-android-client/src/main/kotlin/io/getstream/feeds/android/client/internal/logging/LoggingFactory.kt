@@ -31,7 +31,11 @@ internal fun createLoggingInterceptor(
 ): Interceptor {
     val logger = provider.taggedLogger("FeedHTTP")
 
-    return HttpLoggingInterceptor(logger = { logger.i { it } }).setLevel(level.toOkHttpLevel())
+    return HttpLoggingInterceptor(logger = { logger.i { it } }).apply {
+        // Runs after the auth interceptor, so the header carries the user token.
+        redactHeader("Authorization")
+        setLevel(level.toOkHttpLevel())
+    }
 }
 
 private fun HttpLoggingLevel.toOkHttpLevel(): HttpLoggingInterceptor.Level =
