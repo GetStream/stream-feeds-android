@@ -75,8 +75,8 @@ internal class FeedWatchHandlerTest {
         connectionEvents.emit(StreamConnectionState.Connected(mockk(), "connection-id"))
 
         coVerify {
-            feedsRepository.getOrCreateFeed(FeedQuery(id1))
-            feedsRepository.getOrCreateFeed(FeedQuery(id3))
+            feedsRepository.getOrCreateFeed(rewatchQuery(id1))
+            feedsRepository.getOrCreateFeed(rewatchQuery(id3))
         }
     }
 
@@ -113,8 +113,8 @@ internal class FeedWatchHandlerTest {
         connectionEvents.emit(StreamConnectionState.Connected(mockk(), "connection-2"))
 
         // No refetch runs on the first connection, so both are watched there
-        coVerify(exactly = 1) { feedsRepository.getOrCreateFeed(FeedQuery(id1)) }
-        coVerify(exactly = 2) { feedsRepository.getOrCreateFeed(FeedQuery(id2)) }
+        coVerify(exactly = 1) { feedsRepository.getOrCreateFeed(rewatchQuery(id1)) }
+        coVerify(exactly = 2) { feedsRepository.getOrCreateFeed(rewatchQuery(id2)) }
     }
 
     @Test
@@ -173,4 +173,6 @@ internal class FeedWatchHandlerTest {
             block(StreamRetryAttemptInfo(attempt = 1, currentDelay = 0, policy = policy))
         }
     }
+
+    private fun rewatchQuery(id: FeedId) = FeedQuery(id, followerLimit = 0, followingLimit = 0)
 }

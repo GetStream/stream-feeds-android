@@ -34,8 +34,8 @@ import io.getstream.feeds.android.network.models.Location
  * @param data Additional data to associate with the feed.
  * @param enrichmentOptions Options to control enrichment of feed data.
  * @param externalRanking Additional data used for ranking activities in the feed.
- * @param followerLimit Maximum number of followers to retrieve.
- * @param followingLimit Maximum number of following users to retrieve.
+ * @param followerLimit Maximum number of followers to retrieve. Defaults to 10.
+ * @param followingLimit Maximum number of following users to retrieve. Defaults to 10.
  * @param interestWeights Weights for different interests to influence activity ranking.
  * @param memberLimit Maximum number of feed members to retrieve.
  * @param view Overwrite the default ranking or aggregation logic for this feed (for example: good
@@ -62,8 +62,8 @@ public data class FeedQuery(
     public val data: FeedInputData? = null,
     public val enrichmentOptions: EnrichmentOptions? = null,
     public val externalRanking: Map<String, Any>? = null,
-    public val followerLimit: Int? = null,
-    public val followingLimit: Int? = null,
+    public val followerLimit: Int? = 10,
+    public val followingLimit: Int? = 10,
     public val interestWeights: Map<String, Double>? = null,
     public val memberLimit: Int? = null,
     public val view: String? = null,
@@ -86,8 +86,8 @@ public data class FeedQuery(
      * @param activityPrevious Pagination cursor for fetching the previous page of activities.
      * @param data Additional data to associate with the feed.
      * @param externalRanking Additional data used for ranking activities in the feed.
-     * @param followerLimit Maximum number of followers to retrieve.
-     * @param followingLimit Maximum number of following users to retrieve.
+     * @param followerLimit Maximum number of followers to retrieve. Defaults to 10.
+     * @param followingLimit Maximum number of following users to retrieve. Defaults to 10.
      * @param interestWeights Weights for different interests to influence activity ranking.
      * @param memberLimit Maximum number of feed members to retrieve.
      * @param view Overwrite the default ranking or aggregation logic for this feed (for example:
@@ -115,8 +115,8 @@ public data class FeedQuery(
         activityPrevious: String? = null,
         data: FeedInputData? = null,
         externalRanking: Map<String, Any>? = null,
-        followerLimit: Int? = null,
-        followingLimit: Int? = null,
+        followerLimit: Int? = 10,
+        followingLimit: Int? = 10,
         interestWeights: Map<String, Double>? = null,
         memberLimit: Int? = null,
         view: String? = null,
