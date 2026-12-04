@@ -23,6 +23,7 @@ import io.getstream.feeds.android.client.api.model.ThreadedCommentData
 import io.getstream.feeds.android.client.api.state.ActivityCommentListState
 import io.getstream.feeds.android.client.api.state.query.ActivityCommentsQuery
 import io.getstream.feeds.android.client.internal.model.PaginationResult
+import io.getstream.feeds.android.client.internal.model.refreshNested
 import io.getstream.feeds.android.client.internal.model.removeComment
 import io.getstream.feeds.android.client.internal.model.removeReaction
 import io.getstream.feeds.android.client.internal.model.update
@@ -74,6 +75,14 @@ internal class ActivityCommentListStateImpl(
                 current.mergeSorted(result.models, ThreadedCommentData::id, commentsComparator)
             }
         }
+    }
+
+    /**
+     * Refreshes a loaded comment with [comment], a complete response from the API. Unlike
+     * [onCommentUpserted], it takes the current user's reactions from [comment].
+     */
+    fun setComment(comment: CommentData) {
+        _comments.update { current -> current.map { it.refreshNested(comment) } }
     }
 
     override fun onCommentUpserted(comment: CommentData) {

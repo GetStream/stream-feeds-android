@@ -84,6 +84,14 @@ internal class ActivityStateImpl(
         _poll.update { activity.poll }
     }
 
+    /**
+     * Replaces the loaded poll with [poll], a complete response from the API. Unlike
+     * [onPollUpdated], it takes the current user's votes from [poll].
+     */
+    fun setPoll(poll: PollData) {
+        updatePoll(poll.id) { poll }
+    }
+
     override fun onActivityRemoved() {
         _activity.update { null }
         _poll.update { null }
