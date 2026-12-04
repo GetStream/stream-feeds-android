@@ -17,6 +17,7 @@
 package io.getstream.feeds.android.client.internal.state
 
 import io.getstream.android.core.api.subscribe.StreamSubscriptionManager
+import io.getstream.feeds.android.client.api.model.CommentData
 import io.getstream.feeds.android.client.api.model.ThreadedCommentData
 import io.getstream.feeds.android.client.api.state.ActivityCommentList
 import io.getstream.feeds.android.client.api.state.ActivityCommentListState
@@ -64,6 +65,11 @@ internal class ActivityCommentListImpl(
 
     override val state: ActivityCommentListState
         get() = _state
+
+    /** Refreshes a loaded comment with [comment], a complete response from the API. */
+    fun setComment(comment: CommentData) {
+        _state.setComment(comment)
+    }
 
     override suspend fun get(): Result<List<ThreadedCommentData>> {
         return queryComments(query, replace = true)

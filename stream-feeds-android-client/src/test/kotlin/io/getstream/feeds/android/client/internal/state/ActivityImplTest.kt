@@ -71,6 +71,7 @@ internal class ActivityImplTest {
     private val commentListState = mockk<ActivityCommentListMutableState>(relaxed = true)
     private val activityCommentListImpl: ActivityCommentListImpl = mockk {
         every { state } returns commentListState
+        every { setComment(any()) } returns Unit
     }
     private val stateEventListener: StateUpdateEventListener = mockk(relaxed = true)
     private val reconnectionRefetchHandler: ReconnectionRefetchHandler = mockk(relaxed = true)
@@ -293,6 +294,7 @@ internal class ActivityImplTest {
         val result = activity.getComment(commentId)
 
         assertEquals(comment, result.getOrNull())
+        verify { activityCommentListImpl.setComment(comment) }
         verify { stateEventListener.onEvent(CommentUpdated(FidScope.unknown, comment)) }
     }
 
@@ -420,6 +422,19 @@ internal class ActivityImplTest {
         assertEquals(Unit, result.getOrNull())
         assertEquals(activityData, activity.state.activity.value)
         verify { stateEventListener.onEvent(ActivityUpdated(FidScope.unknown, activityData)) }
+    }
+
+    @Test
+    fun `on getPoll when the poll has own votes, then replace them`() = runTest {
+        val poll = pollData("poll-1", ownVotes = listOf(pollVoteData("vote-1", "poll-1")))
+        val updatedPoll = pollData("poll-1", ownVotes = listOf(pollVoteData("vote-2", "poll-1")))
+        setupActivityWithPoll(poll)
+        coEvery { pollsRepository.getPoll("poll-1") } returns Result.success(updatedPoll)
+
+        activity.getPoll()
+
+        assertEquals(updatedPoll, activity.state.poll.value)
+        assertEquals(updatedPoll, activity.state.activity.value?.poll)
     }
 
     @Test
