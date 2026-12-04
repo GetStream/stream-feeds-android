@@ -332,6 +332,54 @@ internal class ActivityCommentListStateImplTest {
         assertEquals(emptyList<Any>(), state.comments.value)
     }
 
+    @Test
+    fun `setComment when it's a top-level comment, then replace its own reactions`() {
+        val child = threadedCommentData("c2", parentId = "c1")
+        val comment =
+            threadedCommentData(
+                id = "c1",
+                replies = listOf(child),
+                ownReactions = listOf(feedsReactionData(activityId = "c1", type = "like")),
+            )
+        val newReaction = feedsReactionData(activityId = "c1", type = "love")
+        val fetched = commentData(id = "c1", text = "Fetched", ownReactions = listOf(newReaction))
+
+        setupInitialState(comment)
+        state.setComment(fetched)
+
+        val expected =
+            comment.copy(text = "Fetched", ownReactions = listOf(newReaction), replyCount = 0)
+        assertEquals(listOf(expected), state.comments.value)
+    }
+
+    @Test
+    fun `setComment when it's a nested reply, then replace its own reactions`() {
+        val child =
+            threadedCommentData(
+                id = "c2",
+                parentId = "c1",
+                ownReactions = listOf(feedsReactionData(activityId = "c2", type = "like")),
+            )
+        val parent = threadedCommentData(id = "c1", replies = listOf(child))
+        val fetched = commentData(id = "c2", parentId = "c1")
+
+        setupInitialState(parent)
+        state.setComment(fetched)
+
+        val expected = parent.copy(replies = listOf(child.copy(ownReactions = emptyList())))
+        assertEquals(listOf(expected), state.comments.value)
+    }
+
+    @Test
+    fun `setComment when the comment is not loaded, then keep the comments as they are`() {
+        val comment = threadedCommentData(id = "c1")
+
+        setupInitialState(comment)
+        state.setComment(commentData(id = "c2"))
+
+        assertEquals(listOf(comment), state.comments.value)
+    }
+
     private fun setupInitialState(vararg initialComments: ThreadedCommentData) {
         state.onQueryComments(defaultPaginationResult(initialComments.toList()))
     }
