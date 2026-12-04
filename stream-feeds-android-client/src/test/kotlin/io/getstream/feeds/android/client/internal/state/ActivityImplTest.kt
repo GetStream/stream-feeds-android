@@ -228,6 +228,38 @@ internal class ActivityImplTest {
     }
 
     @Test
+    fun `on get with an activity loaded, then replace its own reactions and poll`() = runTest {
+        val reaction = feedsReactionData("activityId")
+        val poll = pollData("poll-1", ownVotes = listOf(pollVoteData("vote-1", "poll-1")))
+        setupActivity(activityData("activityId", poll = poll, ownReactions = listOf(reaction)))
+        val updatedPoll = pollData("poll-1")
+        val updated = activityData("activityId", text = "new", poll = updatedPoll)
+        coEvery { activitiesRepository.getActivity("activityId", "fr") } returns
+            Result.success(updated)
+
+        activity.get()
+
+        assertEquals(updated, activity.state.activity.value)
+        assertEquals(updatedPoll, activity.state.poll.value)
+    }
+
+    @Test
+    fun `on get of a hidden activity, then keep it hidden`() = runTest {
+        setupActivity(activityData("activityId"))
+        val request = ActivityFeedbackRequest(hide = true)
+        coEvery { activitiesRepository.activityFeedback("activityId", request) } returns
+            Result.success(Unit)
+        activity.activityFeedback(request)
+        val updated = activityData("activityId", hidden = false)
+        coEvery { activitiesRepository.getActivity("activityId", "fr") } returns
+            Result.success(updated)
+
+        activity.get()
+
+        assertEquals(updated.copy(hidden = true), activity.state.activity.value)
+    }
+
+    @Test
     fun `on queryComments, delegate to comment list`() = runTest {
         val commentsResult =
             listOf(commentData("comment1"), commentData("comment2")).map(::ThreadedCommentData)
