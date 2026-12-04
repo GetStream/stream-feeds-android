@@ -169,13 +169,16 @@ internal fun ActivityData.refreshWith(fetched: ActivityData): ActivityData {
 }
 
 /**
- * Adds a comment to the activity, updating the comment count and the list of comments.
+ * Adds a comment to the activity, updating the comment count and the list of comments. A comment
+ * that is already in the list is updated instead, keeping what [CommentData.update] keeps, such as
+ * the current user's reactions.
  *
  * @param comment The comment to be added.
  * @return A new [ActivityData] instance with the updated comments and comment count.
  */
 internal fun ActivityData.upsertComment(comment: CommentData): ActivityData {
-    val updatedComments = this.comments.upsert(comment, CommentData::id)
+    val updatedComments =
+        this.comments.upsert(comment, CommentData::id, update = { it.update(comment) })
     val updatedCommentCount =
         if (updatedComments.size > this.comments.size) {
             this.commentCount + 1
@@ -184,6 +187,19 @@ internal fun ActivityData.upsertComment(comment: CommentData): ActivityData {
         }
     return this.copy(comments = updatedComments, commentCount = updatedCommentCount)
 }
+
+/**
+ * Refreshes a comment of the activity with [comment], a complete response from the API. Unlike
+ * [upsertComment], it takes the current user's reactions from [comment]. A comment that is not in
+ * the list is left out.
+ */
+internal fun ActivityData.refreshComment(comment: CommentData): ActivityData =
+    copy(
+        comments =
+            comments.updateIf({ it.id == comment.id }) {
+                it.update(comment, ownReactions = comment.ownReactions)
+            }
+    )
 
 /**
  * Removes a comment from the activity, updating the comment count and the list of comments.

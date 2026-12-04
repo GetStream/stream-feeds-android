@@ -43,6 +43,7 @@ import io.getstream.feeds.android.client.internal.model.hasOwnBookmarkInFolder
 import io.getstream.feeds.android.client.internal.model.isFollowRequest
 import io.getstream.feeds.android.client.internal.model.isFollowerOf
 import io.getstream.feeds.android.client.internal.model.isFollowing
+import io.getstream.feeds.android.client.internal.model.refreshComment
 import io.getstream.feeds.android.client.internal.model.removeComment
 import io.getstream.feeds.android.client.internal.model.removeCommentReaction
 import io.getstream.feeds.android.client.internal.model.removeOwnBookmarksInFolder
@@ -303,6 +304,16 @@ internal class FeedStateImpl(
     override fun onBookmarkUpserted(bookmark: BookmarkData) {
         updateActivitiesWhere({ it.id == bookmark.activity.id }) { activity ->
             activity.upsertBookmark(bookmark, currentUserId)
+        }
+    }
+
+    /**
+     * Refreshes a comment of a loaded activity with [comment], a complete response from the API.
+     * Unlike [onCommentUpserted], it takes the current user's reactions from [comment].
+     */
+    fun setComment(comment: CommentData) {
+        updateActivitiesWhere({ it.id == comment.objectId }) { activity ->
+            activity.refreshComment(comment)
         }
     }
 
