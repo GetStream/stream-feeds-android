@@ -452,6 +452,46 @@ internal class ActivityStateImplTest {
     }
 
     @Test
+    fun `on onCommentUpserted, keep the own reactions of the existing comment`() = runTest {
+        val reaction = feedsReactionData("comment-1")
+        val originalComment =
+            commentData("comment-1", objectId = "activity-1", ownReactions = listOf(reaction))
+        setupInitialActivity(activityData("activity-1", comments = listOf(originalComment)))
+
+        val updatedComment = commentData("comment-1", text = "Updated", objectId = "activity-1")
+        activityState.onCommentUpserted(updatedComment)
+
+        val expected = updatedComment.copy(ownReactions = listOf(reaction))
+        assertEquals(listOf(expected), activityState.activity.value?.comments)
+    }
+
+    @Test
+    fun `on setComment, replace the own reactions of the existing comment`() = runTest {
+        val originalComment =
+            commentData(
+                "comment-1",
+                objectId = "activity-1",
+                ownReactions = listOf(feedsReactionData("comment-1")),
+            )
+        setupInitialActivity(activityData("activity-1", comments = listOf(originalComment)))
+
+        val fetched = commentData("comment-1", text = "Fetched", objectId = "activity-1")
+        activityState.setComment(fetched)
+
+        assertEquals(listOf(fetched), activityState.activity.value?.comments)
+    }
+
+    @Test
+    fun `on setComment when the comment is not loaded, keep the activity as it is`() = runTest {
+        val initialActivity = activityData("activity-1")
+        setupInitialActivity(initialActivity)
+
+        activityState.setComment(commentData("comment-1", objectId = "activity-1"))
+
+        assertEquals(initialActivity, activityState.activity.value)
+    }
+
+    @Test
     fun `on onCommentRemoved, remove comment from activity`() = runTest {
         val comment = commentData("comment-1", objectId = "activity-1")
         val initialActivity = activityData("activity-1", comments = listOf(comment))

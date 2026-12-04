@@ -483,6 +483,40 @@ internal class FeedStateImplTest {
     }
 
     @Test
+    fun `on onCommentUpserted, then keep the own reactions of the existing comment`() = runTest {
+        val reaction = feedsReactionData("comment-1")
+        val original =
+            commentData("comment-1", objectId = "activity-1", ownReactions = listOf(reaction))
+        val initialActivity = activityData("activity-1", comments = listOf(original))
+        setupInitialState(listOf(initialActivity), listOf(activityPin(initialActivity)))
+
+        val updated = commentData("comment-1", text = "Updated", objectId = "activity-1")
+        feedState.onCommentUpserted(updated)
+
+        val expected = listOf(updated.copy(ownReactions = listOf(reaction)))
+        assertEquals(expected, feedState.activities.value.single().comments)
+        assertEquals(expected, feedState.pinnedActivities.value.single().activity.comments)
+    }
+
+    @Test
+    fun `on setComment, then replace the own reactions of the existing comment`() = runTest {
+        val original =
+            commentData(
+                "comment-1",
+                objectId = "activity-1",
+                ownReactions = listOf(feedsReactionData("comment-1")),
+            )
+        val initialActivity = activityData("activity-1", comments = listOf(original))
+        setupInitialState(listOf(initialActivity), listOf(activityPin(initialActivity)))
+
+        val fetched = commentData("comment-1", text = "Fetched", objectId = "activity-1")
+        feedState.setComment(fetched)
+
+        assertEquals(listOf(fetched), feedState.activities.value.single().comments)
+        assertEquals(listOf(fetched), feedState.pinnedActivities.value.single().activity.comments)
+    }
+
+    @Test
     fun `on onCommentRemoved, then remove comment from activity`() = runTest {
         val initialActivity = activityData("activity-1")
         val activityPin = activityPin(initialActivity)
