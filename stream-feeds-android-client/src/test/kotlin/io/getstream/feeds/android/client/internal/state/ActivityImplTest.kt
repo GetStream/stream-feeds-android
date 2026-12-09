@@ -299,6 +299,23 @@ internal class ActivityImplTest {
     }
 
     @Test
+    fun `on getComment of a comment in the activity, then replace its own reactions`() = runTest {
+        val loaded =
+            commentData(
+                "comment1",
+                objectId = "activityId",
+                ownReactions = listOf(feedsReactionData("comment1")),
+            )
+        setupActivity(activityData("activityId", comments = listOf(loaded)))
+        val fetched = commentData("comment1", text = "Fetched", objectId = "activityId")
+        coEvery { commentsRepository.getComment("comment1", "fr") } returns Result.success(fetched)
+
+        activity.getComment("comment1")
+
+        assertEquals(listOf(fetched), activity.state.activity.value?.comments)
+    }
+
+    @Test
     fun `on deleteComment, delegate to repository and notify state`() = runTest {
         val commentId = "comment1"
         val hardDelete = true

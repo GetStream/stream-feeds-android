@@ -28,6 +28,7 @@ import io.getstream.feeds.android.client.api.state.ActivityCommentListState
 import io.getstream.feeds.android.client.api.state.ActivityState
 import io.getstream.feeds.android.client.internal.model.FeedOwnValues
 import io.getstream.feeds.android.client.internal.model.deleteBookmark
+import io.getstream.feeds.android.client.internal.model.refreshComment
 import io.getstream.feeds.android.client.internal.model.refreshWith
 import io.getstream.feeds.android.client.internal.model.removeComment
 import io.getstream.feeds.android.client.internal.model.removeCommentReaction
@@ -82,6 +83,14 @@ internal class ActivityStateImpl(
     fun setActivity(activity: ActivityData) {
         _activity.update { current -> current?.refreshWith(activity) ?: activity }
         _poll.update { activity.poll }
+    }
+
+    /**
+     * Refreshes a comment of the loaded activity with [comment], a complete response from the API.
+     * Unlike [onCommentUpserted], it takes the current user's reactions from [comment].
+     */
+    fun setComment(comment: CommentData) {
+        _activity.update { current -> current?.refreshComment(comment) }
     }
 
     /**

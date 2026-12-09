@@ -551,6 +551,9 @@ internal class FeedImpl(
 
     override suspend fun getComment(commentId: String): Result<CommentData> {
         return commentsRepository.getComment(commentId, query.language).onSuccess {
+            // The event keeps the current user's reactions of a loaded comment, as it is meant
+            // for WebSocket updates, so the complete response is set here first
+            _state.setComment(it)
             subscriptionManager.onEvent(StateUpdateEvent.CommentUpdated(FidScope.unknown, it))
         }
     }

@@ -139,6 +139,7 @@ internal class ActivityImpl(
         return commentsRepository.getComment(commentId, language).onSuccess { comment ->
             // As in [get], the complete response is set before the event that keeps own data
             commentList.setComment(comment)
+            _state.setComment(comment)
             subscriptionManager.onEvent(StateUpdateEvent.CommentUpdated(FidScope.unknown, comment))
         }
     }
