@@ -47,6 +47,7 @@ dependencies {
     // Network
     implementation(libs.moshi)
     implementation(libs.moshi.kotlin)
+    implementation(libs.okhttp)
     implementation(libs.retrofit)
     ksp(libs.moshi.codegen)
 }
