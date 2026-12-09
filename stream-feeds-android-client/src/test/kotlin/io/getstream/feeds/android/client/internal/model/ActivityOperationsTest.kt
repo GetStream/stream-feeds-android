@@ -22,6 +22,7 @@ import io.getstream.feeds.android.client.internal.test.TestData.activityData
 import io.getstream.feeds.android.client.internal.test.TestData.activityResponse
 import io.getstream.feeds.android.client.internal.test.TestData.bookmarkData
 import io.getstream.feeds.android.client.internal.test.TestData.bookmarkFolderData
+import io.getstream.feeds.android.client.internal.test.TestData.commentData
 import io.getstream.feeds.android.client.internal.test.TestData.feedData
 import io.getstream.feeds.android.client.internal.test.TestData.feedsReactionData
 import io.getstream.feeds.android.client.internal.test.TestData.userResponse
@@ -140,6 +141,42 @@ internal class ActivityOperationsTest {
 
         assertEquals(true, result.hidden)
         assertEquals("Edited", result.text)
+    }
+
+    @Test
+    fun `update keeps the own reactions of the comments that are already loaded`() {
+        val reaction = feedsReactionData("c1")
+        val loaded = commentData("c1", ownReactions = listOf(reaction))
+        val original = activityData(id = "a1", comments = listOf(loaded))
+        val updatedLoaded =
+            commentData("c1", text = "Edited", ownReactions = listOf(feedsReactionData("other")))
+        val added = commentData("c2")
+
+        val result =
+            original.update(activityData(id = "a1", comments = listOf(added, updatedLoaded)))
+
+        val expected = listOf(added, updatedLoaded.copy(ownReactions = listOf(reaction)))
+        assertEquals(expected, result.comments)
+    }
+
+    @Test
+    fun `update drops the comments the update does not carry`() {
+        val original = activityData(id = "a1", comments = listOf(commentData("c1")))
+
+        val result = original.update(activityData(id = "a1", comments = emptyList()))
+
+        assertEquals(emptyList<Any>(), result.comments)
+    }
+
+    @Test
+    fun `refreshWith takes the comments as they are fetched`() {
+        val loaded = commentData("c1", ownReactions = listOf(feedsReactionData("c1")))
+        val original = activityData(id = "a1", comments = listOf(loaded))
+        val fetched = commentData("c1")
+
+        val result = original.refreshWith(activityData(id = "a1", comments = listOf(fetched)))
+
+        assertEquals(listOf(fetched), result.comments)
     }
 
     @Test

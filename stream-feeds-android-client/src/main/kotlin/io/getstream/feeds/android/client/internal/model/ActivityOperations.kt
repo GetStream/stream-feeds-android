@@ -118,7 +118,9 @@ internal fun ActivityVisibility.toModel(): ActivityDataVisibility =
  * single-activity responses always carry `false`. The fields only some reads return (read, seen and
  * watched state, position, reasons, score variables, selector source and the top-level comment
  * count) are preserved when the update does not carry them. [ActivityData.preview] is taken from
- * the update, because the backend sets it per recipient.
+ * the update, because the backend sets it per recipient. The comments are taken from the update,
+ * but one that is already loaded keeps what [CommentData.update] keeps, such as the current user's
+ * reactions.
  */
 internal fun ActivityData.update(
     updated: ActivityData,
@@ -133,8 +135,11 @@ internal fun ActivityData.update(
             updated.currentFeed?.let { this.currentFeed?.update(it) ?: it }
         }
 
+    val commentsById = comments.associateBy(CommentData::id)
+
     return refreshWith(updated)
         .copy(
+            comments = updated.comments.map { commentsById[it.id]?.update(it) ?: it },
             ownBookmarks = ownBookmarks,
             ownReactions = ownReactions,
             friendReactions = friendReactions,
