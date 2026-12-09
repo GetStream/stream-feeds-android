@@ -10,7 +10,11 @@ pluginManagement {
         mavenCentral()
         gradlePluginPortal()
         mavenLocal()
-        maven("https://stream-io-repo.com")
+        maven("https://stream-io-repo.com") {
+            content {
+                includeGroupAndSubgroups("io.getstream")
+            }
+        }
     }
 }
 
@@ -20,7 +24,11 @@ dependencyResolutionManagement {
         mavenLocal()
         google()
         mavenCentral()
-        maven("https://stream-io-repo.com")
+        maven("https://stream-io-repo.com") {
+            content {
+                includeGroup("io.getstream")
+            }
+        }
     }
 }
 
