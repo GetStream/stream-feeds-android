@@ -798,6 +798,27 @@ internal class FeedImplTest {
     }
 
     @Test
+    fun `on getComment of a comment in an activity, then replace its own reactions`() = runTest {
+        val feed = createFeed()
+        val loaded =
+            commentData(
+                "comment-1",
+                objectId = "activity-1",
+                ownReactions = listOf(feedsReactionData("comment-1")),
+            )
+        val loadedActivity = activityData("activity-1", comments = listOf(loaded))
+        val feedInfo = getOrCreateInfo(feedData(), activities = listOf(loadedActivity))
+        coEvery { feedsRepository.getOrCreateFeed(any()) } returns Result.success(feedInfo)
+        feed.getOrCreate()
+        val fetched = commentData("comment-1", text = "Fetched", objectId = "activity-1")
+        coEvery { commentsRepository.getComment("comment-1", null) } returns Result.success(fetched)
+
+        feed.getComment("comment-1")
+
+        assertEquals(listOf(fetched), feed.state.activities.value.single().comments)
+    }
+
+    @Test
     fun `on translateActivity, delegate to repository and fire event`() = runTest {
         val feed = createFeed()
         val activity = activityData("activity-1").copy(translations = mapOf("fr" to "Bonjour"))
