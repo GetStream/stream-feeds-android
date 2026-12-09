@@ -71,6 +71,7 @@ internal class ActivityImplTest {
     private val commentListState = mockk<ActivityCommentListMutableState>(relaxed = true)
     private val activityCommentListImpl: ActivityCommentListImpl = mockk {
         every { state } returns commentListState
+        every { setComment(any()) } returns Unit
     }
     private val stateEventListener: StateUpdateEventListener = mockk(relaxed = true)
     private val reconnectionRefetchHandler: ReconnectionRefetchHandler = mockk(relaxed = true)
@@ -228,6 +229,38 @@ internal class ActivityImplTest {
     }
 
     @Test
+    fun `on get with an activity loaded, then replace its own reactions and poll`() = runTest {
+        val reaction = feedsReactionData("activityId")
+        val poll = pollData("poll-1", ownVotes = listOf(pollVoteData("vote-1", "poll-1")))
+        setupActivity(activityData("activityId", poll = poll, ownReactions = listOf(reaction)))
+        val updatedPoll = pollData("poll-1")
+        val updated = activityData("activityId", text = "new", poll = updatedPoll)
+        coEvery { activitiesRepository.getActivity("activityId", "fr") } returns
+            Result.success(updated)
+
+        activity.get()
+
+        assertEquals(updated, activity.state.activity.value)
+        assertEquals(updatedPoll, activity.state.poll.value)
+    }
+
+    @Test
+    fun `on get of a hidden activity, then keep it hidden`() = runTest {
+        setupActivity(activityData("activityId"))
+        val request = ActivityFeedbackRequest(hide = true)
+        coEvery { activitiesRepository.activityFeedback("activityId", request) } returns
+            Result.success(Unit)
+        activity.activityFeedback(request)
+        val updated = activityData("activityId", hidden = false)
+        coEvery { activitiesRepository.getActivity("activityId", "fr") } returns
+            Result.success(updated)
+
+        activity.get()
+
+        assertEquals(updated.copy(hidden = true), activity.state.activity.value)
+    }
+
+    @Test
     fun `on queryComments, delegate to comment list`() = runTest {
         val commentsResult =
             listOf(commentData("comment1"), commentData("comment2")).map(::ThreadedCommentData)
@@ -261,6 +294,7 @@ internal class ActivityImplTest {
         val result = activity.getComment(commentId)
 
         assertEquals(comment, result.getOrNull())
+        verify { activityCommentListImpl.setComment(comment) }
         verify { stateEventListener.onEvent(CommentUpdated(FidScope.unknown, comment)) }
     }
 
@@ -388,6 +422,19 @@ internal class ActivityImplTest {
         assertEquals(Unit, result.getOrNull())
         assertEquals(activityData, activity.state.activity.value)
         verify { stateEventListener.onEvent(ActivityUpdated(FidScope.unknown, activityData)) }
+    }
+
+    @Test
+    fun `on getPoll when the poll has own votes, then replace them`() = runTest {
+        val poll = pollData("poll-1", ownVotes = listOf(pollVoteData("vote-1", "poll-1")))
+        val updatedPoll = pollData("poll-1", ownVotes = listOf(pollVoteData("vote-2", "poll-1")))
+        setupActivityWithPoll(poll)
+        coEvery { pollsRepository.getPoll("poll-1") } returns Result.success(updatedPoll)
+
+        activity.getPoll()
+
+        assertEquals(updatedPoll, activity.state.poll.value)
+        assertEquals(updatedPoll, activity.state.activity.value?.poll)
     }
 
     @Test

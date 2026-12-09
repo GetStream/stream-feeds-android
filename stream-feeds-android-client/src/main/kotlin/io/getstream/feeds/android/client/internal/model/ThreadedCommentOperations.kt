@@ -164,6 +164,18 @@ internal inline fun ThreadedCommentData.changeReactions(
 }
 
 /**
+ * Refreshes this comment, or the reply with the same id at any depth, with [comment], a complete
+ * response from the API. Unlike [update] with its defaults, it takes the current user's reactions
+ * from [comment]. A comment that is not loaded is left out.
+ */
+internal fun ThreadedCommentData.refreshNested(comment: CommentData): ThreadedCommentData =
+    when {
+        id == comment.id -> update(comment, ownReactions = comment.ownReactions)
+        replies.isNullOrEmpty() -> this
+        else -> copy(replies = replies.map { it.refreshNested(comment) })
+    }
+
+/**
  * Searches for the parent comment of the given [reply] and upserts it in the replies list.
  *
  * @param reply The reply comment to upsert.

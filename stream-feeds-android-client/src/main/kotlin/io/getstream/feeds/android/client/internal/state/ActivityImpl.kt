@@ -105,6 +105,9 @@ internal class ActivityImpl(
     override suspend fun get(): Result<ActivityData> {
         val activity =
             activitiesRepository.getActivity(activityId, language).onSuccess {
+                // The event keeps the current user's data of a loaded activity, as it is meant
+                // for WebSocket updates, so the complete response is set here first
+                _state.setActivity(it)
                 subscriptionManager.onEvent(StateUpdateEvent.ActivityUpdated(FidScope.unknown, it))
                 it.currentFeed?.let(feedOwnValuesRepository::cache)
             }
@@ -134,6 +137,8 @@ internal class ActivityImpl(
 
     override suspend fun getComment(commentId: String): Result<CommentData> {
         return commentsRepository.getComment(commentId, language).onSuccess { comment ->
+            // As in [get], the complete response is set before the event that keeps own data
+            commentList.setComment(comment)
             subscriptionManager.onEvent(StateUpdateEvent.CommentUpdated(FidScope.unknown, comment))
         }
     }
@@ -288,6 +293,8 @@ internal class ActivityImpl(
     override suspend fun getPoll(): Result<PollData> {
         return poll().flatMap { poll ->
             pollsRepository.getPoll(pollId = poll.id).onSuccess {
+                // As in [get], the complete response is set before the event that keeps own data
+                _state.setPoll(it)
                 subscriptionManager.onEvent(StateUpdateEvent.PollUpdated(it))
             }
         }
