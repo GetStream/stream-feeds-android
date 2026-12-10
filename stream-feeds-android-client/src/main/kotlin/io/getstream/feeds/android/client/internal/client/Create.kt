@@ -132,14 +132,16 @@ internal fun createStreamCoreClient(
         products = listOf("feeds"),
         socketConfig = socketConfig,
         serializationConfig =
-            StreamClientSerializationConfig.default(
-                object : StreamEventSerialization<WSEvent> {
-                    override fun serialize(data: WSEvent): Result<String> =
-                        feedsMoshiJsonParser.toJson(data)
+            StreamClientSerializationConfig.json(
+                serialization = feedsMoshiJsonParser,
+                productEvents =
+                    object : StreamEventSerialization<WSEvent> {
+                        override fun serialize(data: WSEvent): Result<String> =
+                            feedsMoshiJsonParser.toJson(data)
 
-                    override fun deserialize(raw: String): Result<WSEvent> =
-                        feedsMoshiJsonParser.fromJson(raw, WSEvent::class.java)
-                }
+                        override fun deserialize(raw: String): Result<WSEvent> =
+                            feedsMoshiJsonParser.fromJson(raw, WSEvent::class.java)
+                    },
             ),
         httpConfig = httpConfig,
         components = components,
