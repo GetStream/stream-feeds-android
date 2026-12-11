@@ -502,7 +502,11 @@ internal class FeedImpl(
             .map(GetOrCreateInfo::activities)
     }
 
-    /** The query for a page of activities only, without the rest of the feed data. */
+    /**
+     * The query for a page of activities only, without the rest of the feed data. It only asks to
+     * watch the feed while the feed is being watched, so a page loaded after [stopWatching] does
+     * not start watching it again.
+     */
     private fun activitiesPageQuery(limit: Int?): FeedQuery =
         FeedQuery(
             fid = fid,
@@ -516,7 +520,7 @@ internal class FeedImpl(
             interestWeights = null,
             memberLimit = 0,
             view = query.view,
-            watch = query.watch,
+            watch = query.watch && feedWatchHandler.isWatching(fid),
             language = query.language,
             friendReactionsOptions = query.friendReactionsOptions,
             viewerLocation = query.viewerLocation,
