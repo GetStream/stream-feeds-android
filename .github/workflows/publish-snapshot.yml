@@ -12,7 +12,7 @@ jobs:
   release:
     permissions:
       contents: read
-    uses: GetStream/stream-build-conventions-android/.github/workflows/release.yml@17630ae6816ca01d4171872db00ae2b7bba2f35e # v1.6.0
+    uses: GetStream/stream-build-conventions-android/.github/workflows/release.yml@052704f420ba93e559d7f3ad0f84d13c3a5717f9 # v1.8.0
     with:
       bump: patch
       snapshot: true
