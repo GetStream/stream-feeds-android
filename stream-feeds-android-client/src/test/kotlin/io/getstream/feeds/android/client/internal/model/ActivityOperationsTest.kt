@@ -169,6 +169,63 @@ internal class ActivityOperationsTest {
     }
 
     @Test
+    fun `update keeps the own data of the parent that is already loaded`() {
+        val reaction = feedsReactionData("p1")
+        val bookmark = bookmarkData(activityId = "p1")
+        val loadedParent =
+            activityData(
+                id = "p1",
+                ownBookmarks = listOf(bookmark),
+                ownReactions = listOf(reaction),
+                hidden = true,
+            )
+        val original = activityData(id = "a1").copy(parent = loadedParent)
+        val updatedParent =
+            activityData(id = "p1", text = "Edited", ownReactions = listOf(feedsReactionData("x")))
+
+        val result = original.update(activityData(id = "a1").copy(parent = updatedParent))
+
+        val expected =
+            updatedParent.copy(
+                ownBookmarks = listOf(bookmark),
+                ownReactions = listOf(reaction),
+                hidden = true,
+            )
+        assertEquals(expected, result.parent)
+    }
+
+    @Test
+    fun `update takes a different parent as the update carries it`() {
+        val loadedParent = activityData(id = "p1", ownReactions = listOf(feedsReactionData("p1")))
+        val original = activityData(id = "a1").copy(parent = loadedParent)
+        val otherParent = activityData(id = "p2")
+
+        val result = original.update(activityData(id = "a1").copy(parent = otherParent))
+
+        assertEquals(otherParent, result.parent)
+    }
+
+    @Test
+    fun `update drops the parent the update does not carry`() {
+        val original = activityData(id = "a1").copy(parent = activityData(id = "p1"))
+
+        val result = original.update(activityData(id = "a1"))
+
+        assertEquals(null, result.parent)
+    }
+
+    @Test
+    fun `refreshWith takes the parent as it is fetched`() {
+        val loadedParent = activityData(id = "p1", ownReactions = listOf(feedsReactionData("p1")))
+        val original = activityData(id = "a1").copy(parent = loadedParent)
+        val fetchedParent = activityData(id = "p1")
+
+        val result = original.refreshWith(activityData(id = "a1").copy(parent = fetchedParent))
+
+        assertEquals(fetchedParent, result.parent)
+    }
+
+    @Test
     fun `refreshWith takes the comments as they are fetched`() {
         val loaded = commentData("c1", ownReactions = listOf(feedsReactionData("c1")))
         val original = activityData(id = "a1", comments = listOf(loaded))

@@ -120,7 +120,8 @@ internal fun ActivityVisibility.toModel(): ActivityDataVisibility =
  * count) are preserved when the update does not carry them. [ActivityData.preview] is taken from
  * the update, because the backend sets it per recipient. The comments are taken from the update,
  * but one that is already loaded keeps what [CommentData.update] keeps, such as the current user's
- * reactions.
+ * reactions. The parent, the activity a repost embeds, is updated in the same way when the update
+ * carries the same one, so it keeps the current user's data too.
  */
 internal fun ActivityData.update(
     updated: ActivityData,
@@ -136,12 +137,16 @@ internal fun ActivityData.update(
         }
 
     val commentsById = comments.associateBy(CommentData::id)
+    val currentParent = parent
+    val updatedParent =
+        updated.parent?.let { if (currentParent?.id == it.id) currentParent.update(it) else it }
 
     return refreshWith(updated)
         .copy(
             comments = updated.comments.map { commentsById[it.id]?.update(it) ?: it },
             ownBookmarks = ownBookmarks,
             ownReactions = ownReactions,
+            parent = updatedParent,
             friendReactions = friendReactions,
             friendReactionCount = friendReactionCount,
             isRead = updated.isRead ?: isRead,
