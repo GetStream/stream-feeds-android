@@ -1277,6 +1277,30 @@ internal class FeedImplTest {
     }
 
     @Test
+    fun `on page queries while the feed is watched, then keep watching it`() = runTest {
+        val queries = queryPages(createFeed(FeedQuery(fid, watch = true)))
+
+        assertEquals(listOf(true, true, true), queries.map(FeedQuery::watch))
+    }
+
+    @Test
+    fun `on page queries after the feed stopped being watched, then do not watch it again`() =
+        runTest {
+            every { feedWatchHandler.isWatching(fid) } returns false
+
+            val queries = queryPages(createFeed(FeedQuery(fid, watch = true)))
+
+            assertEquals(listOf(false, false, false), queries.map(FeedQuery::watch))
+        }
+
+    @Test
+    fun `on page queries with watch disabled, then do not watch the feed`() = runTest {
+        val queries = queryPages(createFeed(FeedQuery(fid, watch = false)))
+
+        assertEquals(listOf(false, false, false), queries.map(FeedQuery::watch))
+    }
+
+    @Test
     fun `on refetch after the feed stopped being watched, then do not watch it again`() = runTest {
         val feed = createFeed(FeedQuery(fid, watch = true, activityLimit = 1))
         // Two pages of the query's limit
@@ -1492,6 +1516,20 @@ internal class FeedImplTest {
     }
 
     private fun loadedIds(feed: FeedImpl) = feed.state.activities.value.map(ActivityData::id)
+
+    /** Loads the next page, the previous page and a page around an activity. */
+    private suspend fun queryPages(feed: FeedImpl): List<FeedQuery> {
+        setupInitialState(feed, activities = listOf(activityData("1")))
+        val queries = mutableListOf<FeedQuery>()
+        coEvery { feedsRepository.getOrCreateFeed(capture(queries)) } returns
+            activitiesPage("2", next = "next", previous = "previous")
+
+        feed.queryActivitiesAround("2")
+        feed.queryMoreActivities()
+        feed.queryPreviousActivities()
+
+        return queries
+    }
 
     private fun activitiesPage(
         vararg ids: String,
