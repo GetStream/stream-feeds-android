@@ -503,9 +503,11 @@ internal class FeedImpl(
     }
 
     /**
-     * The query for a page of activities only, without the rest of the feed data. It only asks to
-     * watch the feed while the feed is being watched, so a page loaded after [stopWatching] does
-     * not start watching it again.
+     * The query for a page of activities only, without the rest of the feed data. It carries what
+     * the first page was ranked with (the external ranking and the interest weights), because the
+     * backend ranks every page from the request it comes with. It only asks to watch the feed while
+     * the feed is being watched, so a page loaded after [stopWatching] does not start watching it
+     * again.
      */
     private fun activitiesPageQuery(limit: Int?): FeedQuery =
         FeedQuery(
@@ -514,13 +516,14 @@ internal class FeedImpl(
             activityLimit = limit ?: query.activityLimit,
             data = null,
             enrichmentOptions = query.enrichmentOptions,
-            externalRanking = null,
+            externalRanking = query.externalRanking,
             followerLimit = 0,
             followingLimit = 0,
-            interestWeights = null,
+            interestWeights = query.interestWeights,
             memberLimit = 0,
             view = query.view,
             watch = query.watch && feedWatchHandler.isWatching(fid),
+            overwriteInterestWeights = query.overwriteInterestWeights,
             language = query.language,
             friendReactionsOptions = query.friendReactionsOptions,
             viewerLocation = query.viewerLocation,

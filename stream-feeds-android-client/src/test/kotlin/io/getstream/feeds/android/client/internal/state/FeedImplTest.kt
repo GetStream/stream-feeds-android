@@ -705,6 +705,7 @@ internal class FeedImplTest {
                 fid = fid,
                 activityFilter = ActivitiesFilterField.id.equal("id"),
                 enrichmentOptions = EnrichmentOptions(includeReasons = true),
+                externalRanking = mapOf("score" to 0.8),
                 interestWeights = mapOf("tech" to 1.0),
                 language = "fr",
                 view = "custom",
@@ -722,9 +723,7 @@ internal class FeedImplTest {
                 activityNext = "cursor",
                 followerLimit = 0,
                 followingLimit = 0,
-                interestWeights = null,
                 memberLimit = 0,
-                overwriteInterestWeights = null,
             )
 
         setupInitialState(feed, activities = initialActivities)
@@ -1292,6 +1291,23 @@ internal class FeedImplTest {
 
             assertEquals(listOf(false, false, false), queries.map(FeedQuery::watch))
         }
+
+    @Test
+    fun `on page queries, then send what the first page was ranked with`() = runTest {
+        val query =
+            FeedQuery(
+                fid = fid,
+                externalRanking = mapOf("score" to 0.8),
+                interestWeights = mapOf("tech" to 1.0),
+                overwriteInterestWeights = true,
+            )
+
+        val queries = queryPages(createFeed(query))
+
+        assertEquals(List(3) { query.externalRanking }, queries.map(FeedQuery::externalRanking))
+        assertEquals(List(3) { query.interestWeights }, queries.map(FeedQuery::interestWeights))
+        assertEquals(List(3) { true }, queries.map(FeedQuery::overwriteInterestWeights))
+    }
 
     @Test
     fun `on page queries with watch disabled, then do not watch the feed`() = runTest {
