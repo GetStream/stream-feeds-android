@@ -130,6 +130,17 @@ internal class FeedImplTest {
     }
 
     @Test
+    fun `on getOrCreate failing with watch enabled, then do not call feedWatchHandler`() = runTest {
+        val feed = createFeed(FeedQuery(fid, watch = true))
+        coEvery { feedsRepository.getOrCreateFeed(any()) } returns Result.failure(Exception())
+
+        val result = feed.getOrCreate()
+
+        assertTrue(result.isFailure)
+        verify { feedWatchHandler wasNot called }
+    }
+
+    @Test
     fun `on getOrCreate with watch disabled, then do not call feedWatchHandler`() = runTest {
         val feed = createFeed(FeedQuery(fid, watch = false))
         val testFeedData = feedData()

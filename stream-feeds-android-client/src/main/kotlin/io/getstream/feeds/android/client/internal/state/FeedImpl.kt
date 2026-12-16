@@ -183,12 +183,13 @@ internal class FeedImpl(
         get() = _state
 
     override suspend fun getOrCreate(): Result<FeedData> {
-        if (query.watch) {
-            feedWatchHandler.onStartWatching(query.fid)
-        }
         return feedsRepository
             .getOrCreateFeed(query)
             .onSuccess {
+                // Only a request that went through starts watching the feed
+                if (query.watch) {
+                    feedWatchHandler.onStartWatching(query.fid)
+                }
                 aroundActivityId = query.activityIdAround
                 _state.onQueryFeed(it)
                 feedOwnValuesRepository.cache(it.feed)
