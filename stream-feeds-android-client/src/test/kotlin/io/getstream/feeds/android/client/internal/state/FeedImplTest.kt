@@ -83,10 +83,12 @@ import io.getstream.feeds.android.network.models.UpdateFeedRequest
 import io.mockk.called
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -116,7 +118,8 @@ internal class FeedImplTest {
     }
 
     @Test
-    fun `on getOrCreate with watch enabled, then call feedWatchHandler`() = runTest {
+    fun `on getOrCreate with watch enabled, then record the watch before the request`() = runTest {
+        every { feedWatchHandler.isWatching(fid) } returns false
         val feed = createFeed(FeedQuery(fid, watch = true))
         val testFeedData = feedData()
         val feedInfo = getOrCreateInfo(testFeedData)
@@ -126,7 +129,39 @@ internal class FeedImplTest {
 
         assertEquals(feedInfo.feed, result.getOrNull())
         assertEquals(feedInfo.feed, feed.state.feed.value)
-        verify { feedWatchHandler.onStartWatching(fid) }
+        coVerifyOrder {
+            feedWatchHandler.onStartWatching(fid)
+            feedsRepository.getOrCreateFeed(any())
+        }
+        verify(exactly = 0) { feedWatchHandler.onStopWatching(any()) }
+    }
+
+    @Test
+    fun `on getOrCreate failing for a feed it started watching, then remove the watch`() = runTest {
+        every { feedWatchHandler.isWatching(fid) } returns false
+        val feed = createFeed(FeedQuery(fid, watch = true))
+        coEvery { feedsRepository.getOrCreateFeed(any()) } returns Result.failure(Exception())
+
+        val result = feed.getOrCreate()
+
+        assertTrue(result.isFailure)
+        verifyOrder {
+            feedWatchHandler.onStartWatching(fid)
+            feedWatchHandler.onStopWatching(fid)
+        }
+    }
+
+    @Test
+    fun `on getOrCreate failing for a feed already watched, then keep the watch`() = runTest {
+        every { feedWatchHandler.isWatching(fid) } returns true
+        val feed = createFeed(FeedQuery(fid, watch = true))
+        coEvery { feedsRepository.getOrCreateFeed(any()) } returns Result.failure(Exception())
+
+        val result = feed.getOrCreate()
+
+        assertTrue(result.isFailure)
+        verify(exactly = 0) { feedWatchHandler.onStartWatching(any()) }
+        verify(exactly = 0) { feedWatchHandler.onStopWatching(any()) }
     }
 
     @Test

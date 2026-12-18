@@ -183,11 +183,21 @@ internal class FeedImpl(
         get() = _state
 
     override suspend fun getOrCreate(): Result<FeedData> {
-        if (query.watch) {
+        // The watch is recorded before the request, so a reconnection or a stopWatching that
+        // happens while the request is in flight sees it
+        val startsWatching = query.watch && !feedWatchHandler.isWatching(query.fid)
+        if (startsWatching) {
             feedWatchHandler.onStartWatching(query.fid)
         }
         return feedsRepository
             .getOrCreateFeed(query)
+            .onFailure {
+                // A failed request does not start watching the feed. A feed that was already
+                // watched stays watched.
+                if (startsWatching) {
+                    feedWatchHandler.onStopWatching(query.fid)
+                }
+            }
             .onSuccess {
                 aroundActivityId = query.activityIdAround
                 _state.onQueryFeed(it)
