@@ -172,25 +172,25 @@ internal inline fun ActivityData.updateWithParentIf(
     update: (ActivityData) -> ActivityData,
 ): ActivityData = (if (filter(this)) update(this) else this).updateParentIf(filter, update)
 
-/** Applies [update] to the parent, the activity a repost embeds, if it matches [filter]. */
+/**
+ * Applies [update] to the parent, the activity a repost embeds, if it matches [filter]. A parent
+ * that is a preview stays as it is when [update] would turn it into the full activity, as an event
+ * carrying the full activity does: reads embed the preview, so the full one would be replaced by it
+ * again on the next read, and it would show none of the current user's reactions and bookmarks.
+ */
 internal inline fun ActivityData.updateParentIf(
     filter: (ActivityData) -> Boolean,
     update: (ActivityData) -> ActivityData,
 ): ActivityData {
     val parent = parent
-    return if (parent != null && filter(parent)) copy(parent = update(parent)) else this
+    if (parent == null || !filter(parent)) return this
+    val updated = update(parent)
+    return if (parent.preview && !updated.preview) this else copy(parent = updated)
 }
 
-/**
- * Updates the parent, the activity a repost embeds, with [updated] if it is the same activity. A
- * parent that is a preview stays as it is when [updated] is the full activity: reads embed the
- * preview, so the full one would be replaced by it again on the next read, and it would show none
- * of the current user's reactions and bookmarks.
- */
+/** Updates the parent, the activity a repost embeds, with [updated] if it is the same activity. */
 internal fun ActivityData.updateParentWith(updated: ActivityData): ActivityData =
-    updateParentIf({ it.id == updated.id && (!it.preview || updated.preview) }) {
-        it.update(updated)
-    }
+    updateParentIf({ it.id == updated.id }) { it.update(updated) }
 
 /**
  * Returns [fetched], a complete single-activity response, with the two things such a response does
