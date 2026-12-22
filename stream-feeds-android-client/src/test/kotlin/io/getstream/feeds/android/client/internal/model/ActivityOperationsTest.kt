@@ -346,4 +346,18 @@ internal class ActivityOperationsTest {
 
         assertEquals(repost.copy(parent = parent.copy(hidden = true)), result)
     }
+
+    @Test
+    fun `update keeps a preview parent when the update carries the full one`() {
+        val preview = activityData("parent").copy(preview = true)
+        val repost = activityData("repost").copy(parent = preview)
+        val updated =
+            activityData("repost", text = "Edited")
+                .copy(parent = activityData("parent", text = "Full text"))
+
+        val result = repost.update(updated)
+
+        assertEquals("Edited", result.text)
+        assertEquals(preview, result.parent)
+    }
 }
