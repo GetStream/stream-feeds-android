@@ -19,3 +19,4 @@ package io.getstream.feeds.android.metrics
 import androidx.activity.ComponentActivity
 
 class MainActivity : ComponentActivity()
+// PLA-421: temporary change to trigger a CodeQL scan.
