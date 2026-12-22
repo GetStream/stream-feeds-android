@@ -1,8 +1,8 @@
 {
   "debug": {
-    "stream-feeds-android-client": 4388
+    "stream-feeds-android-client": 4404
   },
   "release": {
-    "stream-feeds-android-client": 3308
+    "stream-feeds-android-client": 3312
   }
 }
