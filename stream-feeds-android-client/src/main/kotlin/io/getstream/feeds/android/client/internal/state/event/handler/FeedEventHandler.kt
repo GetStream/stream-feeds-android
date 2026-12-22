@@ -145,7 +145,7 @@ internal class FeedEventHandler(
 
             is StateUpdateEvent.CommentUpdated -> {
                 if (event.scope matches query.fid) {
-                    state.onCommentUpserted(event.comment)
+                    state.onCommentUpdated(event.comment)
                 }
             }
 

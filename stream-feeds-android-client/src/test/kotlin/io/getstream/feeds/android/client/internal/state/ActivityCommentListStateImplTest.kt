@@ -113,7 +113,7 @@ internal class ActivityCommentListStateImplTest {
         val expected = threadedCommentData(id = "c1", text = "Updated comment", createdAt = Date(1))
 
         setupInitialState(initialComment)
-        state.onCommentUpserted(update)
+        state.onCommentUpdated(update)
 
         assertEquals(listOf(expected), state.comments.value)
     }
@@ -133,7 +133,7 @@ internal class ActivityCommentListStateImplTest {
         val expected = parent.copy(replies = listOf(initialReplies[1], updatedReply))
 
         setupInitialState(parent)
-        state.onCommentUpserted(update)
+        state.onCommentUpdated(update)
 
         assertEquals(listOf(expected), state.comments.value)
     }
@@ -378,6 +378,17 @@ internal class ActivityCommentListStateImplTest {
         state.setComment(commentData(id = "c2"))
 
         assertEquals(listOf(comment), state.comments.value)
+    }
+
+    @Test
+    fun `onCommentUpdated when the comment is not loaded, then leave the list as is`() {
+        val parent = threadedCommentData(id = "c1", replyCount = 3)
+        setupInitialState(parent)
+
+        state.onCommentUpdated(commentData(id = "c9", text = "Updated comment"))
+        state.onCommentUpdated(commentData(id = "c2", parentId = "c1", text = "Updated reply"))
+
+        assertEquals(listOf(parent), state.comments.value)
     }
 
     private fun setupInitialState(vararg initialComments: ThreadedCommentData) {

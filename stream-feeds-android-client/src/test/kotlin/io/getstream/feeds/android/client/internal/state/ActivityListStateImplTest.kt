@@ -517,6 +517,30 @@ internal class ActivityListStateImplTest {
         assertEquals(setOf(repost.copy(parent = updated), other), activities.toSet())
     }
 
+    @Test
+    fun `on onCommentUpdated, then update a loaded comment and keep the count`() = runTest {
+        val loaded = commentData("comment-1", objectId = "activity-1")
+        val activity = activityData("activity-1", comments = listOf(loaded)).copy(commentCount = 5)
+        setupInitialActivities(activity)
+
+        val updated = commentData("comment-1", text = "Updated", objectId = "activity-1")
+        activityListState.onCommentUpdated(updated)
+
+        val expected = activity.copy(comments = listOf(updated))
+        assertEquals(listOf(expected), activityListState.activities.value)
+    }
+
+    @Test
+    fun `on onCommentUpdated for a comment that is not loaded, then leave the activity as is`() =
+        runTest {
+            val activity = activityData("activity-1").copy(commentCount = 5)
+            setupInitialActivities(activity)
+
+            activityListState.onCommentUpdated(commentData("comment-1", objectId = "activity-1"))
+
+            assertEquals(listOf(activity), activityListState.activities.value)
+        }
+
     private fun setupInitialActivities(vararg activities: ActivityData) {
         val paginationResult = defaultPaginationResult(activities.toList())
         activityListState.onQueryActivities(paginationResult, queryConfig)

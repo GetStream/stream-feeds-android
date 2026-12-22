@@ -34,7 +34,7 @@ internal class CommentReplyListEventHandler(private val state: CommentReplyListS
             }
 
             is StateUpdateEvent.CommentUpdated -> {
-                state.onCommentUpserted(event.comment)
+                state.onCommentUpdated(event.comment)
             }
 
             is StateUpdateEvent.CommentReactionDeleted -> {

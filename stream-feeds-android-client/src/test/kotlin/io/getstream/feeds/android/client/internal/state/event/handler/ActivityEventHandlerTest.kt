@@ -235,12 +235,12 @@ internal class ActivityEventHandlerTest(
                 testParams<ActivityStateUpdates>(
                     name = "CommentUpdated matching activity",
                     event = CommentUpdated(fidScope, matchingComment),
-                    verifyBlock = { it.onCommentUpserted(matchingComment) },
+                    verifyBlock = { it.onCommentUpdated(matchingComment) },
                 ),
                 testParams<ActivityStateUpdates>(
                     name = "CommentUpdated other activity, left to the state",
                     event = CommentUpdated(fidScope, nonMatchingComment),
-                    verifyBlock = { it.onCommentUpserted(nonMatchingComment) },
+                    verifyBlock = { it.onCommentUpdated(nonMatchingComment) },
                 ),
                 testParams<ActivityStateUpdates>(
                     name = "CommentReactionDeleted matching activity",

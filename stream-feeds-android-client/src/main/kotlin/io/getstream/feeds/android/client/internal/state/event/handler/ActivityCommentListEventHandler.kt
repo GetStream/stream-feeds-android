@@ -48,7 +48,7 @@ internal class ActivityCommentListEventHandler(
 
             is StateUpdateEvent.CommentUpdated -> {
                 if (event.comment.objectId == objectId && event.comment.objectType == objectType) {
-                    state.onCommentUpserted(event.comment)
+                    state.onCommentUpdated(event.comment)
                 }
             }
 

@@ -37,6 +37,7 @@ import io.getstream.feeds.android.client.internal.model.removeOwnBookmarksInFold
 import io.getstream.feeds.android.client.internal.model.removeReaction
 import io.getstream.feeds.android.client.internal.model.removeVote
 import io.getstream.feeds.android.client.internal.model.update
+import io.getstream.feeds.android.client.internal.model.updateComment
 import io.getstream.feeds.android.client.internal.model.updateFeedOwnValues
 import io.getstream.feeds.android.client.internal.model.updateParentIf
 import io.getstream.feeds.android.client.internal.model.updateWithParentIf
@@ -176,6 +177,10 @@ internal class ActivityStateImpl(
 
     override fun onCommentUpserted(comment: CommentData) {
         updateActivityWhere({ it.id == comment.objectId }) { it.upsertComment(comment) }
+    }
+
+    override fun onCommentUpdated(comment: CommentData) {
+        updateActivityWhere({ it.id == comment.objectId }) { it.updateComment(comment) }
     }
 
     override fun onCommentReactionRemoved(comment: CommentData, reaction: FeedsReactionData) {
@@ -335,11 +340,20 @@ internal interface ActivityStateUpdates {
     fun onCommentRemoved(comment: CommentData)
 
     /**
-     * Called when a comment is added to or updated in the activity.
+     * Called when a comment is added to the activity. It is counted as a new comment, unless it is
+     * already loaded.
      *
-     * @param comment The comment that was added or updated.
+     * @param comment The comment that was added.
      */
     fun onCommentUpserted(comment: CommentData)
+
+    /**
+     * Called when a comment of the activity is updated. Only a loaded comment changes: the comment
+     * is not added to the activity and the comment count stays as it is.
+     *
+     * @param comment The comment that was updated.
+     */
+    fun onCommentUpdated(comment: CommentData)
 
     /**
      * Called when a reaction is removed from a comment.

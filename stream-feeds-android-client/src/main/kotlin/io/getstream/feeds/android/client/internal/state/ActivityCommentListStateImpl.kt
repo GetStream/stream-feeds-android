@@ -23,6 +23,7 @@ import io.getstream.feeds.android.client.api.model.ThreadedCommentData
 import io.getstream.feeds.android.client.api.state.ActivityCommentListState
 import io.getstream.feeds.android.client.api.state.query.ActivityCommentsQuery
 import io.getstream.feeds.android.client.internal.model.PaginationResult
+import io.getstream.feeds.android.client.internal.model.containsNested
 import io.getstream.feeds.android.client.internal.model.refreshNested
 import io.getstream.feeds.android.client.internal.model.removeComment
 import io.getstream.feeds.android.client.internal.model.removeReaction
@@ -86,24 +87,31 @@ internal class ActivityCommentListStateImpl(
     }
 
     override fun onCommentUpserted(comment: CommentData) {
-        if (comment.parentId == null) {
-            // If the comment is a top-level comment, add it directly
-            _comments.update { current ->
-                current.upsertSorted(
-                    element = ThreadedCommentData(comment),
-                    idSelector = ThreadedCommentData::id,
-                    comparator = commentsComparator,
-                    update = { it.update(comment) },
-                )
-            }
-        } else {
-            // If it's a reply, find the parent and add it to the parent's replies
-            // Update the comments list by searching for the parent in all top-level comments
-            _comments.update { current ->
-                current.map { parent -> parent.upsertNestedReply(comment, commentsComparator) }
-            }
+        _comments.update { current -> current.upsert(comment) }
+    }
+
+    override fun onCommentUpdated(comment: CommentData) {
+        // An updated comment that is not loaded is not a new one: adding it would also count it
+        // as a new reply of its parent
+        _comments.update { current ->
+            if (current.any { it.containsNested(comment.id) }) current.upsert(comment) else current
         }
     }
+
+    private fun List<ThreadedCommentData>.upsert(comment: CommentData): List<ThreadedCommentData> =
+        if (comment.parentId == null) {
+            // If the comment is a top-level comment, add it directly
+            upsertSorted(
+                element = ThreadedCommentData(comment),
+                idSelector = ThreadedCommentData::id,
+                comparator = commentsComparator,
+                update = { it.update(comment) },
+            )
+        } else {
+            // If it's a reply, search for the parent in all top-level comments and add it to the
+            // parent's replies
+            map { parent -> parent.upsertNestedReply(comment, commentsComparator) }
+        }
 
     override fun onCommentRemoved(commentId: String) {
         _comments.update { current -> current.removeComment(commentId) }
@@ -191,11 +199,20 @@ internal interface ActivityCommentListStateUpdates {
     fun onCommentRemoved(commentId: String)
 
     /**
-     * Handles the addition or update of a comment.
+     * Handles the addition of a comment. A reply is counted as a new reply of its parent, unless it
+     * is already loaded.
      *
-     * @param comment The comment that was added or updated.
+     * @param comment The comment that was added.
      */
     fun onCommentUpserted(comment: CommentData)
+
+    /**
+     * Handles the update of a comment. Only a loaded comment changes: the comment is not added to
+     * the list and no reply count changes.
+     *
+     * @param comment The comment that was updated.
+     */
+    fun onCommentUpdated(comment: CommentData)
 
     /**
      * Handles the addition or update of a reaction to a comment.

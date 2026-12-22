@@ -175,6 +175,10 @@ internal fun ThreadedCommentData.refreshNested(comment: CommentData): ThreadedCo
         else -> copy(replies = replies.map { it.refreshNested(comment) })
     }
 
+/** Whether this comment, or one of its loaded replies at any depth, has the given [commentId]. */
+internal fun ThreadedCommentData.containsNested(commentId: String): Boolean =
+    id == commentId || replies.orEmpty().any { it.containsNested(commentId) }
+
 /**
  * Searches for the parent comment of the given [reply] and upserts it in the replies list.
  *

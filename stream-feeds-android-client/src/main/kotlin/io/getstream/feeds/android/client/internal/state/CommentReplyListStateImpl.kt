@@ -23,6 +23,7 @@ import io.getstream.feeds.android.client.api.model.ThreadedCommentData
 import io.getstream.feeds.android.client.api.state.CommentReplyListState
 import io.getstream.feeds.android.client.api.state.query.CommentRepliesQuery
 import io.getstream.feeds.android.client.internal.model.PaginationResult
+import io.getstream.feeds.android.client.internal.model.containsNested
 import io.getstream.feeds.android.client.internal.model.removeComment
 import io.getstream.feeds.android.client.internal.model.removeReaction
 import io.getstream.feeds.android.client.internal.model.upsertNestedReply
@@ -90,6 +91,19 @@ internal class CommentReplyListStateImpl(
             return
         }
         _replies.update { current -> current.map { it.upsertNestedReply(comment, comparator) } }
+    }
+
+    override fun onCommentUpdated(comment: CommentData) {
+        if (comment.parentId == null) return
+        // An updated reply that is not loaded is not a new one: adding it would also count it as
+        // a new reply of its parent
+        _replies.update { current ->
+            if (current.any { it.containsNested(comment.id) }) {
+                current.map { it.upsertNestedReply(comment, comparator) }
+            } else {
+                current
+            }
+        }
     }
 
     override fun onCommentReactionUpserted(
@@ -181,11 +195,20 @@ internal interface CommentReplyListStateUpdates {
     fun onCommentRemoved(commentId: String)
 
     /**
-     * Handles the addition or update of a new comment reply.
+     * Handles the addition of a new comment reply. It is counted as a new reply of its parent,
+     * unless it is already loaded.
      *
      * @param comment The comment data for the newly added reply.
      */
     fun onCommentUpserted(comment: CommentData)
+
+    /**
+     * Handles the update of a comment reply. Only a loaded reply changes: the reply is not added to
+     * the list and no reply count changes.
+     *
+     * @param comment The comment data for the updated reply.
+     */
+    fun onCommentUpdated(comment: CommentData)
 
     /**
      * Handles the addition of a reaction to a comment reply.

@@ -218,6 +218,18 @@ internal fun ActivityData.upsertComment(comment: CommentData): ActivityData {
 }
 
 /**
+ * Updates a comment of the activity with [comment], keeping what [CommentData.update] keeps, such
+ * as the current user's reactions. A comment that is not in the list is left out and the comment
+ * count stays as it is: an updated comment is not a new one, it may just not be loaded.
+ */
+internal fun ActivityData.updateComment(comment: CommentData): ActivityData =
+    if (comments.none { it.id == comment.id }) {
+        this
+    } else {
+        copy(comments = comments.updateIf({ it.id == comment.id }) { it.update(comment) })
+    }
+
+/**
  * Refreshes a comment of the activity with [comment], a complete response from the API. Unlike
  * [upsertComment], it takes the current user's reactions from [comment]. A comment that is not in
  * the list is left out.
