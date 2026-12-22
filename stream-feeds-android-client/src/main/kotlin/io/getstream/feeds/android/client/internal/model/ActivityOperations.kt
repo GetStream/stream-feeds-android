@@ -223,11 +223,7 @@ internal fun ActivityData.upsertComment(comment: CommentData): ActivityData {
  * count stays as it is: an updated comment is not a new one, it may just not be loaded.
  */
 internal fun ActivityData.updateComment(comment: CommentData): ActivityData =
-    if (comments.none { it.id == comment.id }) {
-        this
-    } else {
-        copy(comments = comments.updateIf({ it.id == comment.id }) { it.update(comment) })
-    }
+    copy(comments = comments.updateIf({ it.id == comment.id }) { it.update(comment) })
 
 /**
  * Refreshes a comment of the activity with [comment], a complete response from the API. Unlike
