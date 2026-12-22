@@ -20,3 +20,4 @@ import androidx.activity.ComponentActivity
 
 class MainActivity : ComponentActivity()
 // PLA-421: temporary change 1 to trigger a CodeQL scan.
+// PLA-421: temporary change, scan on the self-hosted runner.
