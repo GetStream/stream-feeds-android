@@ -29,6 +29,7 @@ import io.getstream.feeds.android.client.internal.test.TestData.userResponse
 import io.getstream.feeds.android.network.models.ShareResponse
 import java.util.Date
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Test
 
 internal class ActivityOperationsTest {
@@ -285,5 +286,78 @@ internal class ActivityOperationsTest {
         assertEquals(false, result.isWatched)
         assertEquals(mapOf("decay" to 0.9), result.scoreVars)
         assertEquals("popular", result.selectorSource)
+    }
+
+    @Test
+    fun `updateWithParentIf updates the activity that matches and leaves its parent`() {
+        val repost = activityData("repost").copy(parent = activityData("parent"))
+
+        val result = repost.updateWithParentIf({ it.id == "repost" }) { it.copy(text = "Updated") }
+
+        assertEquals(repost.copy(text = "Updated"), result)
+    }
+
+    @Test
+    fun `updateWithParentIf updates the parent that matches and leaves the activity`() {
+        val parent = activityData("parent")
+        val repost = activityData("repost").copy(parent = parent)
+
+        val result = repost.updateWithParentIf({ it.id == "parent" }) { it.copy(text = "Updated") }
+
+        assertEquals(repost.copy(parent = parent.copy(text = "Updated")), result)
+    }
+
+    @Test
+    fun `updateWithParentIf updates both when both match`() {
+        val parent = activityData("parent")
+        val repost = activityData("repost").copy(parent = parent)
+
+        val result = repost.updateWithParentIf({ true }) { it.copy(text = "Updated") }
+
+        val expected = repost.copy(text = "Updated", parent = parent.copy(text = "Updated"))
+        assertEquals(expected, result)
+    }
+
+    @Test
+    fun `updateWithParentIf leaves an activity without a match as it is`() {
+        val repost = activityData("repost").copy(parent = activityData("parent"))
+        val plain = activityData("plain")
+
+        assertSame(repost, repost.updateWithParentIf({ it.id == "other" }) { it.copy(text = "") })
+        assertSame(plain, plain.updateWithParentIf({ it.id == "other" }) { it.copy(text = "") })
+    }
+
+    @Test
+    fun `updateParentIf keeps a preview parent when the update makes it the full activity`() {
+        val repost =
+            activityData("repost").copy(parent = activityData("parent").copy(preview = true))
+
+        val result = repost.updateParentIf({ true }) { it.copy(text = "Full", preview = false) }
+
+        assertEquals(repost, result)
+    }
+
+    @Test
+    fun `updateParentIf updates a preview parent when the update keeps it a preview`() {
+        val parent = activityData("parent").copy(preview = true)
+        val repost = activityData("repost").copy(parent = parent)
+
+        val result = repost.updateParentIf({ true }) { it.copy(hidden = true) }
+
+        assertEquals(repost.copy(parent = parent.copy(hidden = true)), result)
+    }
+
+    @Test
+    fun `update keeps a preview parent when the update carries the full one`() {
+        val preview = activityData("parent").copy(preview = true)
+        val repost = activityData("repost").copy(parent = preview)
+        val updated =
+            activityData("repost", text = "Edited")
+                .copy(parent = activityData("parent", text = "Full text"))
+
+        val result = repost.update(updated)
+
+        assertEquals("Edited", result.text)
+        assertEquals(preview, result.parent)
     }
 }

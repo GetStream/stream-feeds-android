@@ -103,7 +103,10 @@ internal class ActivityListEventHandlerTest(
                 testParams<ActivityListStateUpdates>(
                     name = "ActivityUpdated with non-matching filter",
                     event = ActivityUpdated(fidScope, activityData("activity-1", type = "story")),
-                    verifyBlock = { state -> state.onActivityRemoved("activity-1") },
+                    verifyBlock = { state ->
+                        state.onActivityRemoved("activity-1")
+                        state.onParentUpdated(activityData("activity-1", type = "story"))
+                    },
                 ),
                 testParams<ActivityListStateUpdates>(
                     name = "ActivityHidden matching user",

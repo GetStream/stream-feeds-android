@@ -449,6 +449,90 @@ internal class ActivityListStateImplTest {
         )
     }
 
+    @Test
+    fun `on onReactionUpserted for an embedded activity, then update the copy`() = runTest {
+        val repost = activityData("repost").copy(parent = activityData("parent"))
+        setupInitialActivities(repost)
+
+        val reaction = feedsReactionData("parent", userId = currentUserId)
+        val updated = activityData("parent", text = "Updated")
+        activityListState.onReactionUpserted(reaction, updated, enforceUnique = false)
+
+        val expected = repost.copy(parent = updated.copy(ownReactions = listOf(reaction)))
+        assertEquals(listOf(expected), activityListState.activities.value)
+    }
+
+    @Test
+    fun `on onActivityUpserted for an embedded activity, then update the copy too`() = runTest {
+        val ownReaction = feedsReactionData("parent", userId = currentUserId)
+        val parent = activityData("parent", ownReactions = listOf(ownReaction))
+        val repost = activityData("repost").copy(parent = parent)
+        setupInitialActivities(repost, parent)
+
+        activityListState.onActivityUpserted(activityData("parent", text = "Updated"))
+
+        val expectedParent =
+            activityData("parent", text = "Updated", ownReactions = listOf(ownReaction))
+        val activities = activityListState.activities.value
+        assertEquals(expectedParent, activities.first { it.id == "parent" })
+        assertEquals(expectedParent, activities.first { it.id == "repost" }.parent)
+    }
+
+    @Test
+    fun `on onCommentRemoved for an embedded activity, then remove it from the copy`() = runTest {
+        val comment = commentData("comment-1", objectId = "parent")
+        val parent = activityData("parent", comments = listOf(comment))
+        val repost = activityData("repost").copy(parent = parent)
+        setupInitialActivities(repost)
+
+        activityListState.onCommentRemoved(comment)
+
+        val expectedParent = parent.copy(comments = emptyList(), commentCount = 0)
+        assertEquals(
+            listOf(repost.copy(parent = expectedParent)),
+            activityListState.activities.value,
+        )
+    }
+
+    @Test
+    fun `on onActivityHidden for an embedded activity, then hide the copy too`() = runTest {
+        val parent = activityData("parent")
+        val repost = activityData("repost").copy(parent = parent)
+        setupInitialActivities(repost)
+
+        activityListState.onActivityHidden("parent", hidden = true)
+
+        assertEquals(
+            listOf(repost.copy(parent = parent.copy(hidden = true))),
+            activityListState.activities.value,
+        )
+    }
+
+    @Test
+    fun `on onParentUpdated with the full activity for a preview, then keep the preview`() =
+        runTest {
+            val repost =
+                activityData("repost").copy(parent = activityData("parent").copy(preview = true))
+            setupInitialActivities(repost)
+
+            activityListState.onParentUpdated(activityData("parent", text = "Full text"))
+
+            assertEquals(listOf(repost), activityListState.activities.value)
+        }
+
+    @Test
+    fun `on onParentUpdated, then update only the copies that reposts embed`() = runTest {
+        val repost = activityData("repost").copy(parent = activityData("parent"))
+        val other = activityData("other")
+        setupInitialActivities(repost, other)
+
+        val updated = activityData("parent", text = "Updated")
+        activityListState.onParentUpdated(updated)
+
+        val activities = activityListState.activities.value
+        assertEquals(setOf(repost.copy(parent = updated), other), activities.toSet())
+    }
+
     private fun setupInitialActivities(vararg activities: ActivityData) {
         val paginationResult = defaultPaginationResult(activities.toList())
         activityListState.onQueryActivities(paginationResult, queryConfig)
