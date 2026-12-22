@@ -1297,13 +1297,40 @@ internal class FeedStateImplTest {
     }
 
     @Test
-    fun `on onActivityHidden for an embedded activity, then leave the copy as it is`() = runTest {
-        val repost = activityData("repost").copy(parent = activityData("parent"))
+    fun `on onActivityHidden for an embedded activity, then hide the copy too`() = runTest {
+        val parent = activityData("parent")
+        val repost = activityData("repost").copy(parent = parent)
         setupInitialState(listOf(repost))
 
         feedState.onActivityHidden("parent", hidden = true)
 
-        assertEquals(listOf(repost), feedState.activities.value)
+        assertEquals(
+            listOf(repost.copy(parent = parent.copy(hidden = true))),
+            feedState.activities.value,
+        )
+    }
+
+    @Test
+    fun `on onParentUpdated with the full activity for a preview, then keep the preview`() =
+        runTest {
+            val repost =
+                activityData("repost").copy(parent = activityData("parent").copy(preview = true))
+            setupInitialState(listOf(repost))
+
+            feedState.onParentUpdated(activityData("parent", text = "Full text"))
+
+            assertEquals(listOf(repost), feedState.activities.value)
+        }
+
+    @Test
+    fun `on onActivityRestored for an embedded activity, then update the copy too`() = runTest {
+        val repost = activityData("repost").copy(parent = activityData("parent", text = "Old"))
+        setupInitialState(listOf(repost))
+
+        feedState.onActivityRestored(activityData("parent", text = "Restored"))
+
+        val embedded = feedState.activities.value.first { it.id == "repost" }.parent
+        assertEquals("Restored", embedded?.text)
     }
 
     @Test

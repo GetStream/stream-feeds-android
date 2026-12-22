@@ -39,6 +39,7 @@ import io.getstream.feeds.android.client.internal.model.removeVote
 import io.getstream.feeds.android.client.internal.model.update
 import io.getstream.feeds.android.client.internal.model.updateFeedOwnValues
 import io.getstream.feeds.android.client.internal.model.updateParentIf
+import io.getstream.feeds.android.client.internal.model.updateParentWith
 import io.getstream.feeds.android.client.internal.model.updateWithParentIf
 import io.getstream.feeds.android.client.internal.model.upsertBookmark
 import io.getstream.feeds.android.client.internal.model.upsertComment
@@ -93,7 +94,7 @@ internal class ActivityStateImpl(
      * Unlike [onCommentUpserted], it takes the current user's reactions from [comment].
      */
     fun setComment(comment: CommentData) {
-        _activity.update { current -> current?.refreshComment(comment) }
+        updateActivityWhere({ it.id == comment.objectId }) { it.refreshComment(comment) }
     }
 
     /**
@@ -121,19 +122,11 @@ internal class ActivityStateImpl(
     }
 
     override fun onParentUpdated(activity: ActivityData) {
-        _activity.update { current ->
-            current?.updateParentIf({ it.id == activity.id }) { it.update(activity) }
-        }
+        _activity.update { current -> current?.updateParentWith(activity) }
     }
 
     override fun onActivityHidden(activityId: String, hidden: Boolean) {
-        _activity.update { current ->
-            if (current?.id == activityId) {
-                current.copy(hidden = hidden)
-            } else {
-                current
-            }
-        }
+        updateActivityWhere({ it.id == activityId }) { it.copy(hidden = hidden) }
     }
 
     override fun onReactionUpserted(

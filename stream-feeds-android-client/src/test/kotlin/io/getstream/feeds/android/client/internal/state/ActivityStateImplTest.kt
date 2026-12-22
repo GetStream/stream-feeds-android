@@ -683,6 +683,43 @@ internal class ActivityStateImplTest {
         }
 
     @Test
+    fun `on onParentUpdated with the full activity for a preview, then keep the preview`() =
+        runTest {
+            val repost =
+                activityData("repost").copy(parent = activityData("parent").copy(preview = true))
+            setupInitialActivity(repost)
+
+            activityState.onParentUpdated(activityData("parent", text = "Full text"))
+
+            assertEquals(repost, activityState.activity.value)
+        }
+
+    @Test
+    fun `on onActivityHidden for the parent, then hide the embedded copy only`() = runTest {
+        val parent = activityData("parent")
+        val repost = activityData("repost").copy(parent = parent)
+        setupInitialActivity(repost)
+
+        activityState.onActivityHidden("parent", hidden = true)
+
+        assertEquals(repost.copy(parent = parent.copy(hidden = true)), activityState.activity.value)
+    }
+
+    @Test
+    fun `on setComment for a comment of the parent, then take its own reactions`() = runTest {
+        val comment = commentData("comment-1", objectId = "parent")
+        val parent = activityData("parent", comments = listOf(comment))
+        val repost = activityData("repost").copy(parent = parent)
+        setupInitialActivity(repost)
+
+        val ownReaction = feedsReactionData("comment-1", userId = currentUserId)
+        activityState.setComment(comment.copy(ownReactions = listOf(ownReaction)))
+
+        val refreshed = activityState.activity.value?.parent?.comments?.single()
+        assertEquals(listOf(ownReaction), refreshed?.ownReactions)
+    }
+
+    @Test
     fun `on onPollUpdated for the poll of the parent, then update the embedded copy only`() =
         runTest {
             val poll = pollData("poll-1")

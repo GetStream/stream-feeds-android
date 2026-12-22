@@ -51,7 +51,7 @@ import io.getstream.feeds.android.client.internal.model.removeReaction
 import io.getstream.feeds.android.client.internal.model.removeVote
 import io.getstream.feeds.android.client.internal.model.update
 import io.getstream.feeds.android.client.internal.model.updateFeedOwnValues
-import io.getstream.feeds.android.client.internal.model.updateParentIf
+import io.getstream.feeds.android.client.internal.model.updateParentWith
 import io.getstream.feeds.android.client.internal.model.updateWithParentIf
 import io.getstream.feeds.android.client.internal.model.upsertBookmark
 import io.getstream.feeds.android.client.internal.model.upsertComment
@@ -244,6 +244,7 @@ internal class FeedStateImpl(
 
             InsertionAction.Ignore -> Unit // Nothing to execute
         }
+        onParentUpdated(activity)
     }
 
     override fun onActivityRestored(activity: ActivityData) {
@@ -263,6 +264,7 @@ internal class FeedStateImpl(
                 else -> current + activity
             }
         }
+        onParentUpdated(activity)
     }
 
     override fun onActivityUpdated(activity: ActivityData) {
@@ -272,9 +274,7 @@ internal class FeedStateImpl(
     }
 
     override fun onParentUpdated(activity: ActivityData) {
-        val update = { loaded: ActivityData ->
-            loaded.updateParentIf({ it.id == activity.id }) { it.update(activity) }
-        }
+        val update = { loaded: ActivityData -> loaded.updateParentWith(activity) }
         _activities.update { current -> current.map(update) }
         _pinnedActivities.update { current ->
             current.map { pin -> pin.copy(activity = update(pin.activity)) }
@@ -296,8 +296,7 @@ internal class FeedStateImpl(
     }
 
     override fun onActivityHidden(activityId: String, hidden: Boolean) {
-        // Not applied to a parent that a repost embeds: the backend never marks one as hidden
-        updateLoadedActivitiesWhere({ it.id == activityId }) { it.copy(hidden = hidden) }
+        updateActivitiesWhere({ it.id == activityId }) { it.copy(hidden = hidden) }
     }
 
     override fun onBookmarkRemoved(bookmark: BookmarkData) {

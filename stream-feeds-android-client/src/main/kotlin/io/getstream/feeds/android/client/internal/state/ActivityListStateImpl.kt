@@ -38,7 +38,7 @@ import io.getstream.feeds.android.client.internal.model.removeReaction
 import io.getstream.feeds.android.client.internal.model.removeVote
 import io.getstream.feeds.android.client.internal.model.update
 import io.getstream.feeds.android.client.internal.model.updateFeedOwnValues
-import io.getstream.feeds.android.client.internal.model.updateParentIf
+import io.getstream.feeds.android.client.internal.model.updateParentWith
 import io.getstream.feeds.android.client.internal.model.updateWithParentIf
 import io.getstream.feeds.android.client.internal.model.upsertBookmark
 import io.getstream.feeds.android.client.internal.model.upsertComment
@@ -47,7 +47,6 @@ import io.getstream.feeds.android.client.internal.model.upsertReaction
 import io.getstream.feeds.android.client.internal.model.upsertVote
 import io.getstream.feeds.android.client.internal.state.query.ActivitiesQueryConfig
 import io.getstream.feeds.android.client.internal.utils.mergeSorted
-import io.getstream.feeds.android.client.internal.utils.updateIf
 import io.getstream.feeds.android.client.internal.utils.upsertSorted
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -121,17 +120,12 @@ internal class ActivityListStateImpl(
 
     override fun onParentUpdated(activity: ActivityData) {
         _activities.update { current ->
-            current.map { loaded ->
-                loaded.updateParentIf({ it.id == activity.id }) { it.update(activity) }
-            }
+            current.map { loaded -> loaded.updateParentWith(activity) }
         }
     }
 
     override fun onActivityHidden(activityId: String, hidden: Boolean) {
-        // Not applied to a parent that a repost embeds: the backend never marks one as hidden
-        _activities.update { current ->
-            current.updateIf({ it.id == activityId }) { activity -> activity.copy(hidden = hidden) }
-        }
+        updateActivitiesWhere({ it.id == activityId }) { it.copy(hidden = hidden) }
     }
 
     override fun onBookmarkRemoved(bookmark: BookmarkData) {
