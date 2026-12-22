@@ -183,7 +183,7 @@ internal class ActivityListEventHandlerTest(
                 testParams<ActivityListStateUpdates>(
                     name = "CommentUpdated",
                     event = CommentUpdated(fidScope, commentData()),
-                    verifyBlock = { state -> state.onCommentUpserted(commentData()) },
+                    verifyBlock = { state -> state.onCommentUpdated(commentData()) },
                 ),
                 testParams<ActivityListStateUpdates>(
                     name = "CommentReactionDeleted",

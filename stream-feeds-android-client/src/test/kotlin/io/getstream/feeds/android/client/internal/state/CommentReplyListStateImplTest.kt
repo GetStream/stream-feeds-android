@@ -313,6 +313,28 @@ internal class CommentReplyListStateImplTest {
             assertEquals(listOf(expectedComment), state.replies.value)
         }
 
+    @Test
+    fun `on onCommentUpdated with a loaded reply, update it and keep the reply count`() = runTest {
+        val reply = threadedCommentData("reply-1", parentId = "parent-1", text = "Reply")
+        val parent = threadedCommentData("parent-1", replies = listOf(reply), replyCount = 3)
+        setupInitialReplies(parent)
+
+        state.onCommentUpdated(commentData("reply-1", parentId = "parent-1", text = "Updated"))
+
+        val expected = parent.copy(replies = listOf(reply.copy(text = "Updated")))
+        assertEquals(listOf(expected), state.replies.value)
+    }
+
+    @Test
+    fun `on onCommentUpdated with a reply that is not loaded, leave the list as is`() = runTest {
+        val parent = threadedCommentData("parent-1", replyCount = 3)
+        setupInitialReplies(parent)
+
+        state.onCommentUpdated(commentData("reply-1", parentId = "parent-1", text = "Updated"))
+
+        assertEquals(listOf(parent), state.replies.value)
+    }
+
     private fun setupInitialReplies(vararg replies: ThreadedCommentData) {
         val result =
             PaginationResult(models = replies.toList(), pagination = PaginationData("next"))

@@ -1286,6 +1286,34 @@ internal class FeedStateImplTest {
         }
 
     @Test
+    fun `on onCommentUpdated, then update a loaded comment and keep the count`() = runTest {
+        val reaction = feedsReactionData("comment-1", userId = currentUserId)
+        val loaded =
+            commentData("comment-1", objectId = "activity", ownReactions = listOf(reaction))
+        val activity = activityData("activity", comments = listOf(loaded)).copy(commentCount = 5)
+        setupInitialState(listOf(activity))
+
+        val updated = commentData("comment-1", text = "Updated", objectId = "activity")
+        feedState.onCommentUpdated(updated)
+
+        val expected =
+            activity.copy(comments = listOf(updated.copy(ownReactions = listOf(reaction))))
+        assertEquals(listOf(expected), feedState.activities.value)
+    }
+
+    @Test
+    fun `on onCommentUpdated for a comment that is not loaded, then leave the activity as is`() =
+        runTest {
+            val activity = activityData("activity").copy(commentCount = 5)
+            val repost = activityData("repost").copy(parent = activity)
+            setupInitialState(listOf(activity, repost))
+
+            feedState.onCommentUpdated(commentData("comment-1", objectId = "activity"))
+
+            assertEquals(listOf(activity, repost), feedState.activities.value)
+        }
+
+    @Test
     fun `on onPollUpdated for the poll of an embedded activity, then update the copy`() = runTest {
         val repost = activityData("repost").copy(parent = activityData("parent", poll = pollData()))
         setupInitialState(listOf(repost))

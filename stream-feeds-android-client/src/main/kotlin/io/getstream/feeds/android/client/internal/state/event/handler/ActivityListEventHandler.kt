@@ -74,7 +74,7 @@ internal class ActivityListEventHandler(
             is StateUpdateEvent.BookmarkUpdated -> state.onBookmarkUpserted(event.bookmark)
             is StateUpdateEvent.CommentAdded -> state.onCommentUpserted(event.comment)
             is StateUpdateEvent.CommentDeleted -> state.onCommentRemoved(event.comment)
-            is StateUpdateEvent.CommentUpdated -> state.onCommentUpserted(event.comment)
+            is StateUpdateEvent.CommentUpdated -> state.onCommentUpdated(event.comment)
             is StateUpdateEvent.CommentReactionDeleted ->
                 state.onCommentReactionRemoved(event.comment, event.reaction)
 

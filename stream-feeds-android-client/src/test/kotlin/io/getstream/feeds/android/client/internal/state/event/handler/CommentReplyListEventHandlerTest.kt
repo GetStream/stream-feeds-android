@@ -59,7 +59,7 @@ internal class CommentReplyListEventHandlerTest(
                 testParams<CommentReplyListStateUpdates>(
                     name = "CommentUpdated",
                     event = CommentUpdated(fidScope, commentData()),
-                    verifyBlock = { state -> state.onCommentUpserted(commentData()) },
+                    verifyBlock = { state -> state.onCommentUpdated(commentData()) },
                 ),
                 testParams<CommentReplyListStateUpdates>(
                     name = "CommentReactionUpserted",

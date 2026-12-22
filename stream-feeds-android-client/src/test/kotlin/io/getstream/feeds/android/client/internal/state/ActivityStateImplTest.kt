@@ -452,6 +452,29 @@ internal class ActivityStateImplTest {
     }
 
     @Test
+    fun `on onCommentUpdated, update a loaded comment and keep the count`() = runTest {
+        val loaded = commentData("comment-1", objectId = "activity-1")
+        val activity = activityData("activity-1", comments = listOf(loaded)).copy(commentCount = 5)
+        setupInitialActivity(activity)
+
+        val updated = commentData("comment-1", text = "Updated", objectId = "activity-1")
+        activityState.onCommentUpdated(updated)
+
+        assertEquals(activity.copy(comments = listOf(updated)), activityState.activity.value)
+    }
+
+    @Test
+    fun `on onCommentUpdated for a comment that is not loaded, leave the activity as is`() =
+        runTest {
+            val activity = activityData("activity-1").copy(commentCount = 5)
+            setupInitialActivity(activity)
+
+            activityState.onCommentUpdated(commentData("comment-1", objectId = "activity-1"))
+
+            assertEquals(activity, activityState.activity.value)
+        }
+
+    @Test
     fun `on onCommentUpserted, keep the own reactions of the existing comment`() = runTest {
         val reaction = feedsReactionData("comment-1")
         val originalComment =

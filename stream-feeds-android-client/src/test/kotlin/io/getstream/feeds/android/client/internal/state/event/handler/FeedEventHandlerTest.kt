@@ -305,7 +305,7 @@ internal class FeedEventHandlerTest(
                 testParams<FeedStateUpdates>(
                     name = "CommentUpdated matching feed",
                     event = CommentUpdated(fidScope, comment),
-                    verifyBlock = { state -> state.onCommentUpserted(comment) },
+                    verifyBlock = { state -> state.onCommentUpdated(comment) },
                 ),
                 testParams<FeedStateUpdates>(
                     name = "CommentUpdated non-matching feed",

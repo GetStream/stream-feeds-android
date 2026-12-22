@@ -50,6 +50,7 @@ import io.getstream.feeds.android.client.internal.model.removeOwnBookmarksInFold
 import io.getstream.feeds.android.client.internal.model.removeReaction
 import io.getstream.feeds.android.client.internal.model.removeVote
 import io.getstream.feeds.android.client.internal.model.update
+import io.getstream.feeds.android.client.internal.model.updateComment
 import io.getstream.feeds.android.client.internal.model.updateFeedOwnValues
 import io.getstream.feeds.android.client.internal.model.updateParentWith
 import io.getstream.feeds.android.client.internal.model.updateWithParentIf
@@ -330,6 +331,12 @@ internal class FeedStateImpl(
     override fun onCommentUpserted(comment: CommentData) {
         updateActivitiesWhere({ it.id == comment.objectId }) { activity ->
             activity.upsertComment(comment)
+        }
+    }
+
+    override fun onCommentUpdated(comment: CommentData) {
+        updateActivitiesWhere({ it.id == comment.objectId }) { activity ->
+            activity.updateComment(comment)
         }
     }
 
@@ -728,8 +735,17 @@ internal interface FeedStateUpdates {
     /** Handles updates to the feed state when a bookmark is added or updated. */
     fun onBookmarkUpserted(bookmark: BookmarkData)
 
-    /** Handles updates to the feed state when a comment is added or removed. */
+    /**
+     * Handles updates to the feed state when a comment is added. It is counted as a new comment of
+     * its activity, unless it is already loaded.
+     */
     fun onCommentUpserted(comment: CommentData)
+
+    /**
+     * Handles updates to the feed state when a comment is updated. Only a loaded comment changes:
+     * the comment is not added to its activity and the comment count stays as it is.
+     */
+    fun onCommentUpdated(comment: CommentData)
 
     /** Handles updates to the feed state when a comment is removed. */
     fun onCommentRemoved(comment: CommentData)

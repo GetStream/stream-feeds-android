@@ -87,7 +87,7 @@ internal class ActivityCommentListEventHandlerTest(
                 testParams<ActivityCommentListStateUpdates>(
                     name = "CommentUpdated matching object",
                     event = CommentUpdated(fidScope, matchingComment),
-                    verifyBlock = { state -> state.onCommentUpserted(matchingComment) },
+                    verifyBlock = { state -> state.onCommentUpdated(matchingComment) },
                 ),
                 testParams<ActivityCommentListStateUpdates>(
                     name = "CommentUpdated non-matching object",
