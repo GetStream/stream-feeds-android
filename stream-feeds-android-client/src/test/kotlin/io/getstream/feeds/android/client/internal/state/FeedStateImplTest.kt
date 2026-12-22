@@ -1323,6 +1323,22 @@ internal class FeedStateImplTest {
         }
 
     @Test
+    fun `on events with the full activity for an embedded preview, then keep the preview`() =
+        runTest {
+            val repost =
+                activityData("repost").copy(parent = activityData("parent").copy(preview = true))
+            setupInitialState(listOf(repost))
+
+            val full = activityData("parent", text = "Full text")
+            val reaction = feedsReactionData("parent", userId = currentUserId)
+            feedState.onActivityUpdated(full)
+            feedState.onReactionUpserted(reaction, full, enforceUnique = false)
+            feedState.onBookmarkUpserted(bookmarkData(full))
+
+            assertEquals(listOf(repost), feedState.activities.value)
+        }
+
+    @Test
     fun `on onActivityRestored for an embedded activity, then update the copy too`() = runTest {
         val repost = activityData("repost").copy(parent = activityData("parent", text = "Old"))
         setupInitialState(listOf(repost))

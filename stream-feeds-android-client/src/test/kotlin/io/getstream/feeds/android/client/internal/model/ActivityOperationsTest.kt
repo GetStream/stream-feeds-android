@@ -326,4 +326,24 @@ internal class ActivityOperationsTest {
         assertSame(repost, repost.updateWithParentIf({ it.id == "other" }) { it.copy(text = "") })
         assertSame(plain, plain.updateWithParentIf({ it.id == "other" }) { it.copy(text = "") })
     }
+
+    @Test
+    fun `updateParentIf keeps a preview parent when the update makes it the full activity`() {
+        val repost =
+            activityData("repost").copy(parent = activityData("parent").copy(preview = true))
+
+        val result = repost.updateParentIf({ true }) { it.copy(text = "Full", preview = false) }
+
+        assertEquals(repost, result)
+    }
+
+    @Test
+    fun `updateParentIf updates a preview parent when the update keeps it a preview`() {
+        val parent = activityData("parent").copy(preview = true)
+        val repost = activityData("repost").copy(parent = parent)
+
+        val result = repost.updateParentIf({ true }) { it.copy(hidden = true) }
+
+        assertEquals(repost.copy(parent = parent.copy(hidden = true)), result)
+    }
 }
