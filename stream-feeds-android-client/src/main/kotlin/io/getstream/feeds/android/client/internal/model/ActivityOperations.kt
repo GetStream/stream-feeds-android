@@ -182,6 +182,17 @@ internal inline fun ActivityData.updateParentIf(
 }
 
 /**
+ * Updates the parent, the activity a repost embeds, with [updated] if it is the same activity. A
+ * parent that is a preview stays as it is when [updated] is the full activity: reads embed the
+ * preview, so the full one would be replaced by it again on the next read, and it would show none
+ * of the current user's reactions and bookmarks.
+ */
+internal fun ActivityData.updateParentWith(updated: ActivityData): ActivityData =
+    updateParentIf({ it.id == updated.id && (!it.preview || updated.preview) }) {
+        it.update(updated)
+    }
+
+/**
  * Returns [fetched], a complete single-activity response, with the two things such a response does
  * not carry taken from this activity: [ActivityData.hidden], which it always returns as `false`,
  * and the loaded translations, which are kept while the text is unchanged.

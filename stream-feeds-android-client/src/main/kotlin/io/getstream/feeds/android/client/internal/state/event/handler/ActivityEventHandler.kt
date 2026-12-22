@@ -56,13 +56,13 @@ internal class ActivityEventHandler(
                 }
             }
 
-            is StateUpdateEvent.ActivityHidden -> {
-                if (event.activityId != activityId || event.userId != currentUserId) return
-                state.onActivityHidden(event.activityId, event.hidden)
-            }
-
             // The events below are not filtered by activity here: the state applies them to the
             // activity or to the parent it embeds as a repost, whichever they are about
+
+            is StateUpdateEvent.ActivityHidden -> {
+                if (event.userId != currentUserId) return
+                state.onActivityHidden(event.activityId, event.hidden)
+            }
 
             is StateUpdateEvent.ActivityReactionDeleted ->
                 state.onReactionRemoved(event.reaction, event.activity)

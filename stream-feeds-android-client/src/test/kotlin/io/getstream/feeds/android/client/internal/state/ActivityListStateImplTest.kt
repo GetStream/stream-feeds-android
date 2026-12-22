@@ -495,14 +495,30 @@ internal class ActivityListStateImplTest {
     }
 
     @Test
-    fun `on onActivityHidden for an embedded activity, then leave the copy as it is`() = runTest {
-        val repost = activityData("repost").copy(parent = activityData("parent"))
+    fun `on onActivityHidden for an embedded activity, then hide the copy too`() = runTest {
+        val parent = activityData("parent")
+        val repost = activityData("repost").copy(parent = parent)
         setupInitialActivities(repost)
 
         activityListState.onActivityHidden("parent", hidden = true)
 
-        assertEquals(listOf(repost), activityListState.activities.value)
+        assertEquals(
+            listOf(repost.copy(parent = parent.copy(hidden = true))),
+            activityListState.activities.value,
+        )
     }
+
+    @Test
+    fun `on onParentUpdated with the full activity for a preview, then keep the preview`() =
+        runTest {
+            val repost =
+                activityData("repost").copy(parent = activityData("parent").copy(preview = true))
+            setupInitialActivities(repost)
+
+            activityListState.onParentUpdated(activityData("parent", text = "Full text"))
+
+            assertEquals(listOf(repost), activityListState.activities.value)
+        }
 
     @Test
     fun `on onParentUpdated, then update only the copies that reposts embed`() = runTest {

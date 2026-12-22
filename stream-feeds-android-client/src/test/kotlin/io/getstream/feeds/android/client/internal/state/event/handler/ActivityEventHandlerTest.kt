@@ -143,9 +143,9 @@ internal class ActivityEventHandlerTest(
                     verifyBlock = { it.onActivityHidden(activityId, true) },
                 ),
                 testParams<ActivityStateUpdates>(
-                    name = "ActivityHidden non-matching activity",
+                    name = "ActivityHidden other activity",
                     event = ActivityHidden("other-activity", userId, hidden = true),
-                    verifyBlock = { it wasNot called },
+                    verifyBlock = { it.onActivityHidden("other-activity", true) },
                 ),
                 testParams<ActivityStateUpdates>(
                     name = "ActivityHidden non-matching user",
