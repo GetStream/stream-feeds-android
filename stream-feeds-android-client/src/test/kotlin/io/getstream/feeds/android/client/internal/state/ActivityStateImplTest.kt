@@ -497,7 +497,7 @@ internal class ActivityStateImplTest {
         val initialActivity = activityData("activity-1", comments = listOf(comment))
         setupInitialActivity(initialActivity)
 
-        activityState.onCommentRemoved("comment-1")
+        activityState.onCommentRemoved(comment)
 
         val expectedActivity = initialActivity.copy(commentCount = 0, comments = emptyList())
         assertEquals(expectedActivity, activityState.activity.value)
@@ -629,6 +629,76 @@ internal class ActivityStateImplTest {
 
         assertEquals(activity1, activityState.activity.value)
     }
+
+    @Test
+    fun `on onReactionUpserted for the parent, then update the embedded copy`() = runTest {
+        val repost = activityData("repost").copy(parent = activityData("parent"))
+        setupInitialActivity(repost)
+
+        val reaction = feedsReactionData("parent", userId = currentUserId)
+        val updated = activityData("parent", text = "Updated")
+        activityState.onReactionUpserted(reaction, updated, enforceUnique = false)
+
+        val expected = repost.copy(parent = updated.copy(ownReactions = listOf(reaction)))
+        assertEquals(expected, activityState.activity.value)
+    }
+
+    @Test
+    fun `on events about another activity, then keep the activity as it is`() = runTest {
+        val comment = commentData("comment-1", objectId = "activity-1")
+        val activity =
+            activityData("activity-1", comments = listOf(comment))
+                .copy(parent = activityData("parent"))
+        setupInitialActivity(activity)
+
+        val other = activityData("other", text = "Other")
+        val otherComment = commentData("comment-2", objectId = "other")
+        val reaction = feedsReactionData("other", userId = currentUserId)
+        activityState.onParentUpdated(other)
+        activityState.onReactionUpserted(reaction, other, enforceUnique = false)
+        activityState.onReactionRemoved(reaction, other)
+        activityState.onBookmarkUpserted(bookmarkData(other))
+        activityState.onBookmarkRemoved(bookmarkData(other))
+        activityState.onCommentUpserted(otherComment)
+        activityState.onCommentRemoved(otherComment)
+        activityState.onCommentReactionUpserted(otherComment, reaction, enforceUnique = false)
+        activityState.onCommentReactionRemoved(otherComment, reaction)
+
+        assertEquals(activity, activityState.activity.value)
+    }
+
+    @Test
+    fun `on onParentUpdated for the parent, then update it and keep the current user's data`() =
+        runTest {
+            val ownReaction = feedsReactionData("parent", userId = currentUserId)
+            val parent = activityData("parent", ownReactions = listOf(ownReaction))
+            val repost = activityData("repost").copy(parent = parent)
+            setupInitialActivity(repost)
+
+            val updated = activityData("parent", text = "Updated")
+            activityState.onParentUpdated(updated)
+
+            val expected = repost.copy(parent = updated.copy(ownReactions = listOf(ownReaction)))
+            assertEquals(expected, activityState.activity.value)
+        }
+
+    @Test
+    fun `on onPollUpdated for the poll of the parent, then update the embedded copy only`() =
+        runTest {
+            val poll = pollData("poll-1")
+            val parentPoll = pollData("poll-2")
+            val repost =
+                activityData("repost", poll = poll)
+                    .copy(parent = activityData("parent", poll = parentPoll))
+            setupInitialActivity(repost)
+
+            val updatedParentPoll = pollData("poll-2", name = "Updated poll")
+            activityState.onPollUpdated(updatedParentPoll)
+
+            assertEquals(updatedParentPoll, activityState.activity.value?.parent?.poll)
+            assertEquals(poll, activityState.activity.value?.poll)
+            assertEquals(poll, activityState.poll.value)
+        }
 
     private fun setupInitialActivity(activity: ActivityData) {
         activityState.onActivityUpdated(activity)

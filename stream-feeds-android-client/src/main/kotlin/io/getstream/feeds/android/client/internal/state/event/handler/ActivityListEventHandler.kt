@@ -50,6 +50,8 @@ internal class ActivityListEventHandler(
                 } else {
                     // We remove elements that used to match the filter but no longer do
                     state.onActivityRemoved(event.activity.id)
+                    // A repost that embeds the activity still shows it
+                    state.onParentUpdated(event.activity)
                 }
             }
 

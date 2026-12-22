@@ -163,6 +163,25 @@ internal fun ActivityData.update(
 }
 
 /**
+ * Applies [update] to this activity if it matches [filter], and to its parent, the activity a
+ * repost embeds, if the parent matches. A change to an activity is then also shown where a repost
+ * embeds it.
+ */
+internal inline fun ActivityData.updateWithParentIf(
+    filter: (ActivityData) -> Boolean,
+    update: (ActivityData) -> ActivityData,
+): ActivityData = (if (filter(this)) update(this) else this).updateParentIf(filter, update)
+
+/** Applies [update] to the parent, the activity a repost embeds, if it matches [filter]. */
+internal inline fun ActivityData.updateParentIf(
+    filter: (ActivityData) -> Boolean,
+    update: (ActivityData) -> ActivityData,
+): ActivityData {
+    val parent = parent
+    return if (parent != null && filter(parent)) copy(parent = update(parent)) else this
+}
+
+/**
  * Returns [fetched], a complete single-activity response, with the two things such a response does
  * not carry taken from this activity: [ActivityData.hidden], which it always returns as `false`,
  * and the loaded translations, which are kept while the text is unchanged.

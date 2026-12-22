@@ -49,8 +49,11 @@ internal class ActivityEventHandler(
             }
 
             is StateUpdateEvent.ActivityUpdated -> {
-                if (event.activity.id != activityId) return
-                state.onActivityUpdated(event.activity)
+                if (event.activity.id == activityId) {
+                    state.onActivityUpdated(event.activity)
+                } else {
+                    state.onParentUpdated(event.activity)
+                }
             }
 
             is StateUpdateEvent.ActivityHidden -> {
@@ -58,59 +61,35 @@ internal class ActivityEventHandler(
                 state.onActivityHidden(event.activityId, event.hidden)
             }
 
-            is StateUpdateEvent.ActivityReactionDeleted -> {
-                if (event.reaction.activityId != activityId) return
+            // The events below are not filtered by activity here: the state applies them to the
+            // activity or to the parent it embeds as a repost, whichever they are about
+
+            is StateUpdateEvent.ActivityReactionDeleted ->
                 state.onReactionRemoved(event.reaction, event.activity)
-            }
 
-            is StateUpdateEvent.ActivityReactionUpserted -> {
-                if (event.reaction.activityId != activityId) return
+            is StateUpdateEvent.ActivityReactionUpserted ->
                 state.onReactionUpserted(event.reaction, event.activity, event.enforceUnique)
-            }
 
-            is StateUpdateEvent.BookmarkAdded -> {
-                if (event.bookmark.activity.id != activityId) return
-                state.onBookmarkUpserted(event.bookmark)
-            }
+            is StateUpdateEvent.BookmarkAdded -> state.onBookmarkUpserted(event.bookmark)
 
-            is StateUpdateEvent.BookmarkDeleted -> {
-                if (event.bookmark.activity.id != activityId) return
-                state.onBookmarkRemoved(event.bookmark)
-            }
+            is StateUpdateEvent.BookmarkDeleted -> state.onBookmarkRemoved(event.bookmark)
 
-            is StateUpdateEvent.BookmarkFolderDeleted -> {
+            is StateUpdateEvent.BookmarkFolderDeleted ->
                 state.onBookmarkFolderRemoved(event.folderId)
-            }
 
-            is StateUpdateEvent.BookmarkUpdated -> {
-                if (event.bookmark.activity.id != activityId) return
-                state.onBookmarkUpserted(event.bookmark)
-            }
+            is StateUpdateEvent.BookmarkUpdated -> state.onBookmarkUpserted(event.bookmark)
 
-            is StateUpdateEvent.CommentAdded -> {
-                if (event.comment.objectId != activityId) return
-                state.onCommentUpserted(event.comment)
-            }
+            is StateUpdateEvent.CommentAdded -> state.onCommentUpserted(event.comment)
 
-            is StateUpdateEvent.CommentDeleted -> {
-                if (event.comment.objectId != activityId) return
-                state.onCommentRemoved(event.comment.id)
-            }
+            is StateUpdateEvent.CommentDeleted -> state.onCommentRemoved(event.comment)
 
-            is StateUpdateEvent.CommentUpdated -> {
-                if (event.comment.objectId != activityId) return
-                state.onCommentUpserted(event.comment)
-            }
+            is StateUpdateEvent.CommentUpdated -> state.onCommentUpserted(event.comment)
 
-            is StateUpdateEvent.CommentReactionDeleted -> {
-                if (event.comment.objectId != activityId) return
+            is StateUpdateEvent.CommentReactionDeleted ->
                 state.onCommentReactionRemoved(event.comment, event.reaction)
-            }
 
-            is StateUpdateEvent.CommentReactionUpserted -> {
-                if (event.comment.objectId != activityId) return
+            is StateUpdateEvent.CommentReactionUpserted ->
                 state.onCommentReactionUpserted(event.comment, event.reaction, event.enforceUnique)
-            }
 
             is StateUpdateEvent.FeedOwnValuesUpdated -> state.onFeedOwnValuesUpdated(event.data)
 

@@ -87,9 +87,9 @@ internal class ActivityEventHandlerTest(
                     verifyBlock = { it.onReactionRemoved(feedsReactionData(activityId), activity) },
                 ),
                 testParams<ActivityStateUpdates>(
-                    name = "ActivityReactionDeleted non-matching activity",
+                    name = "ActivityReactionDeleted other activity, left to the state",
                     event = ActivityReactionDeleted(fidScope, activity, feedsReactionData(otherId)),
-                    verifyBlock = { it wasNot called },
+                    verifyBlock = { it.onReactionRemoved(feedsReactionData(otherId), activity) },
                 ),
                 testParams<ActivityStateUpdates>(
                     name = "ActivityReactionUpserted matching activity",
@@ -105,7 +105,7 @@ internal class ActivityEventHandlerTest(
                     },
                 ),
                 testParams<ActivityStateUpdates>(
-                    name = "ActivityReactionUpserted non-matching activity",
+                    name = "ActivityReactionUpserted other activity, left to the state",
                     event =
                         ActivityReactionUpserted(
                             fidScope,
@@ -113,7 +113,9 @@ internal class ActivityEventHandlerTest(
                             feedsReactionData(otherId),
                             false,
                         ),
-                    verifyBlock = { it wasNot called },
+                    verifyBlock = {
+                        it.onReactionUpserted(feedsReactionData(otherId), activity, false)
+                    },
                 ),
                 testParams<ActivityStateUpdates>(
                     name = "ActivityDeleted matching activity",
@@ -131,9 +133,9 @@ internal class ActivityEventHandlerTest(
                     verifyBlock = { it.onActivityUpdated(activity) },
                 ),
                 testParams<ActivityStateUpdates>(
-                    name = "ActivityUpdated non-matching activity",
-                    event = ActivityUpdated(fidScope, activityData("other-activity")),
-                    verifyBlock = { it wasNot called },
+                    name = "ActivityUpdated other activity, taken as a possible parent",
+                    event = ActivityUpdated(fidScope, activityData(otherId)),
+                    verifyBlock = { it.onParentUpdated(activityData(otherId)) },
                 ),
                 testParams<ActivityStateUpdates>(
                     name = "ActivityHidden matching activity and user",
@@ -156,9 +158,9 @@ internal class ActivityEventHandlerTest(
                     verifyBlock = { it.onBookmarkRemoved(matchingBookmark) },
                 ),
                 testParams<ActivityStateUpdates>(
-                    name = "BookmarkDeleted non-matching activity",
+                    name = "BookmarkDeleted other activity, left to the state",
                     event = BookmarkDeleted(nonMatchingBookmark),
-                    verifyBlock = { it wasNot called },
+                    verifyBlock = { it.onBookmarkRemoved(nonMatchingBookmark) },
                 ),
                 testParams<ActivityStateUpdates>(
                     name = "BookmarkFolderDeleted",
@@ -171,9 +173,9 @@ internal class ActivityEventHandlerTest(
                     verifyBlock = { it.onBookmarkUpserted(matchingBookmark) },
                 ),
                 testParams<ActivityStateUpdates>(
-                    name = "BookmarkAdded non-matching activity",
+                    name = "BookmarkAdded other activity, left to the state",
                     event = BookmarkAdded(nonMatchingBookmark),
-                    verifyBlock = { it wasNot called },
+                    verifyBlock = { it.onBookmarkUpserted(nonMatchingBookmark) },
                 ),
                 testParams<ActivityStateUpdates>(
                     name = "BookmarkUpdated matching activity",
@@ -181,9 +183,9 @@ internal class ActivityEventHandlerTest(
                     verifyBlock = { it.onBookmarkUpserted(matchingBookmark) },
                 ),
                 testParams<ActivityStateUpdates>(
-                    name = "BookmarkUpdated non-matching activity",
+                    name = "BookmarkUpdated other activity, left to the state",
                     event = BookmarkUpdated(nonMatchingBookmark),
-                    verifyBlock = { it wasNot called },
+                    verifyBlock = { it.onBookmarkUpserted(nonMatchingBookmark) },
                 ),
                 testParams<ActivityStateUpdates>(
                     name = "PollDeleted always handled",
@@ -216,19 +218,19 @@ internal class ActivityEventHandlerTest(
                     verifyBlock = { it.onCommentUpserted(matchingComment) },
                 ),
                 testParams<ActivityStateUpdates>(
-                    name = "CommentAdded non-matching activity",
+                    name = "CommentAdded other activity, left to the state",
                     event = CommentAdded(fidScope, nonMatchingComment),
-                    verifyBlock = { it wasNot called },
+                    verifyBlock = { it.onCommentUpserted(nonMatchingComment) },
                 ),
                 testParams<ActivityStateUpdates>(
                     name = "CommentDeleted matching activity",
                     event = CommentDeleted(fidScope, matchingComment),
-                    verifyBlock = { it.onCommentRemoved(matchingComment.id) },
+                    verifyBlock = { it.onCommentRemoved(matchingComment) },
                 ),
                 testParams<ActivityStateUpdates>(
-                    name = "CommentDeleted non-matching activity",
+                    name = "CommentDeleted other activity, left to the state",
                     event = CommentDeleted(fidScope, nonMatchingComment),
-                    verifyBlock = { it wasNot called },
+                    verifyBlock = { it.onCommentRemoved(nonMatchingComment) },
                 ),
                 testParams<ActivityStateUpdates>(
                     name = "CommentUpdated matching activity",
@@ -236,9 +238,9 @@ internal class ActivityEventHandlerTest(
                     verifyBlock = { it.onCommentUpserted(matchingComment) },
                 ),
                 testParams<ActivityStateUpdates>(
-                    name = "CommentUpdated non-matching activity",
+                    name = "CommentUpdated other activity, left to the state",
                     event = CommentUpdated(fidScope, nonMatchingComment),
-                    verifyBlock = { it wasNot called },
+                    verifyBlock = { it.onCommentUpserted(nonMatchingComment) },
                 ),
                 testParams<ActivityStateUpdates>(
                     name = "CommentReactionDeleted matching activity",
@@ -246,9 +248,11 @@ internal class ActivityEventHandlerTest(
                     verifyBlock = { it.onCommentReactionRemoved(matchingComment, commentReaction) },
                 ),
                 testParams<ActivityStateUpdates>(
-                    name = "CommentReactionDeleted non-matching activity",
+                    name = "CommentReactionDeleted other activity, left to the state",
                     event = CommentReactionDeleted(fidScope, nonMatchingComment, commentReaction),
-                    verifyBlock = { it wasNot called },
+                    verifyBlock = {
+                        it.onCommentReactionRemoved(nonMatchingComment, commentReaction)
+                    },
                 ),
                 testParams<ActivityStateUpdates>(
                     name = "CommentReactionUpserted matching activity",
@@ -259,7 +263,7 @@ internal class ActivityEventHandlerTest(
                     },
                 ),
                 testParams<ActivityStateUpdates>(
-                    name = "CommentReactionUpserted non-matching activity",
+                    name = "CommentReactionUpserted other activity, left to the state",
                     event =
                         CommentReactionUpserted(
                             fidScope,
@@ -267,7 +271,9 @@ internal class ActivityEventHandlerTest(
                             commentReaction,
                             false,
                         ),
-                    verifyBlock = { it wasNot called },
+                    verifyBlock = {
+                        it.onCommentReactionUpserted(nonMatchingComment, commentReaction, false)
+                    },
                 ),
                 kotlin.run {
                     val feedOwnValues =

@@ -1223,6 +1223,122 @@ internal class FeedStateImplTest {
     }
 
     // Helper functions
+    @Test
+    fun `on onReactionUpserted for a loaded activity, then update the copy a repost embeds`() =
+        runTest {
+            val parent = activityData("parent")
+            val repost = activityData("repost").copy(parent = parent)
+            setupInitialState(listOf(repost, parent))
+
+            val reaction = feedsReactionData("parent", userId = currentUserId)
+            val updated = activityData("parent", text = "Updated")
+            feedState.onReactionUpserted(reaction, updated, enforceUnique = false)
+
+            val expectedParent = updated.copy(ownReactions = listOf(reaction))
+            val expected = listOf(repost.copy(parent = expectedParent), expectedParent)
+            assertEquals(expected, feedState.activities.value)
+        }
+
+    @Test
+    fun `on onReactionUpserted for an activity that is only embedded, then update the copy`() =
+        runTest {
+            val repost = activityData("repost").copy(parent = activityData("parent"))
+            val pin = activityPin(repost)
+            setupInitialState(listOf(repost), listOf(pin))
+
+            val reaction = feedsReactionData("parent", userId = currentUserId)
+            val updated = activityData("parent", text = "Updated")
+            feedState.onReactionUpserted(reaction, updated, enforceUnique = false)
+
+            val expected = repost.copy(parent = updated.copy(ownReactions = listOf(reaction)))
+            assertEquals(listOf(expected), feedState.activities.value)
+            assertEquals(listOf(pin.copy(activity = expected)), feedState.pinnedActivities.value)
+        }
+
+    @Test
+    fun `on onActivityUpdated for an embedded activity, then keep the current user's data`() =
+        runTest {
+            val ownReaction = feedsReactionData("parent", userId = currentUserId)
+            val parent = activityData("parent", ownReactions = listOf(ownReaction))
+            val repost = activityData("repost").copy(parent = parent)
+            setupInitialState(listOf(repost))
+
+            val updated = activityData("parent", text = "Updated")
+            feedState.onActivityUpdated(updated)
+
+            val expected = repost.copy(parent = updated.copy(ownReactions = listOf(ownReaction)))
+            assertEquals(listOf(expected), feedState.activities.value)
+        }
+
+    @Test
+    fun `on onCommentUpserted for an embedded activity, then add the comment to the copy`() =
+        runTest {
+            val repost = activityData("repost").copy(parent = activityData("parent"))
+            setupInitialState(listOf(repost))
+
+            val comment = commentData("comment-1", objectId = "parent")
+            feedState.onCommentUpserted(comment)
+
+            val embedded = feedState.activities.value.single().parent
+            assertEquals(listOf(comment), embedded?.comments)
+            assertEquals(1, embedded?.commentCount)
+            assertEquals(emptyList<Any>(), feedState.activities.value.single().comments)
+        }
+
+    @Test
+    fun `on onPollUpdated for the poll of an embedded activity, then update the copy`() = runTest {
+        val repost = activityData("repost").copy(parent = activityData("parent", poll = pollData()))
+        setupInitialState(listOf(repost))
+
+        val updatedPoll = pollData(name = "Updated poll")
+        feedState.onPollUpdated(updatedPoll)
+
+        assertEquals(updatedPoll, feedState.activities.value.single().parent?.poll)
+    }
+
+    @Test
+    fun `on onActivityHidden for an embedded activity, then leave the copy as it is`() = runTest {
+        val repost = activityData("repost").copy(parent = activityData("parent"))
+        setupInitialState(listOf(repost))
+
+        feedState.onActivityHidden("parent", hidden = true)
+
+        assertEquals(listOf(repost), feedState.activities.value)
+    }
+
+    @Test
+    fun `on onParentUpdated, then update only the copies that reposts embed`() = runTest {
+        val ownReaction = feedsReactionData("parent", userId = currentUserId)
+        val parent = activityData("parent", ownReactions = listOf(ownReaction))
+        val repost = activityData("repost").copy(parent = parent)
+        val pin = activityPin(repost)
+        val other = activityData("other")
+        setupInitialState(listOf(repost, other), listOf(pin))
+
+        val updated = activityData("parent", text = "Updated")
+        feedState.onParentUpdated(updated)
+
+        val expected = repost.copy(parent = updated.copy(ownReactions = listOf(ownReaction)))
+        assertEquals(listOf(expected, other), feedState.activities.value)
+        assertEquals(listOf(pin.copy(activity = expected)), feedState.pinnedActivities.value)
+    }
+
+    @Test
+    fun `on onNotificationFeedUpdated, then leave the read state of embedded activities`() =
+        runTest {
+            val repost = activityData("repost").copy(parent = activityData("parent"))
+            setupInitialState(listOf(repost))
+            val notificationStatus =
+                NotificationStatusResponse(unread = 0, unseen = 0, lastReadAt = Date(5000))
+
+            feedState.onNotificationFeedUpdated(emptyList(), notificationStatus)
+
+            val loaded = feedState.activities.value.single()
+            assertEquals(true, loaded.isRead)
+            assertNull(loaded.parent?.isRead)
+            assertNull(loaded.parent?.isSeen)
+        }
+
     private fun setupInitialState(
         activities: List<ActivityData> = listOf(activityData("activity-1")),
         pinnedActivities: List<ActivityPinData> = emptyList(),

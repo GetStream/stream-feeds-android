@@ -222,7 +222,10 @@ internal class FeedEventHandlerTest(
                 testParams<FeedStateUpdates>(
                     name = "ActivityUpdated non-matching filter",
                     event = ActivityUpdated(fidScope, nonMatchingActivity),
-                    verifyBlock = { state -> state.onActivityRemoved(nonMatchingActivity.id) },
+                    verifyBlock = { state ->
+                        state.onActivityRemoved(nonMatchingActivity.id)
+                        state.onParentUpdated(nonMatchingActivity)
+                    },
                 ),
                 testParams<FeedStateUpdates>(
                     name = "ActivityPinned matching feed",

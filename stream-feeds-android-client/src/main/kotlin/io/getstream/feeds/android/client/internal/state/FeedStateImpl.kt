@@ -51,6 +51,8 @@ import io.getstream.feeds.android.client.internal.model.removeReaction
 import io.getstream.feeds.android.client.internal.model.removeVote
 import io.getstream.feeds.android.client.internal.model.update
 import io.getstream.feeds.android.client.internal.model.updateFeedOwnValues
+import io.getstream.feeds.android.client.internal.model.updateParentIf
+import io.getstream.feeds.android.client.internal.model.updateWithParentIf
 import io.getstream.feeds.android.client.internal.model.upsertBookmark
 import io.getstream.feeds.android.client.internal.model.upsertComment
 import io.getstream.feeds.android.client.internal.model.upsertCommentReaction
@@ -269,6 +271,16 @@ internal class FeedStateImpl(
         }
     }
 
+    override fun onParentUpdated(activity: ActivityData) {
+        val update = { loaded: ActivityData ->
+            loaded.updateParentIf({ it.id == activity.id }) { it.update(activity) }
+        }
+        _activities.update { current -> current.map(update) }
+        _pinnedActivities.update { current ->
+            current.map { pin -> pin.copy(activity = update(pin.activity)) }
+        }
+    }
+
     override fun onActivityRemoved(activityId: String) {
         _activities.update { current -> current.filter { it.id != activityId } }
         // Also remove the activity from pinned activities if it exists
@@ -284,9 +296,8 @@ internal class FeedStateImpl(
     }
 
     override fun onActivityHidden(activityId: String, hidden: Boolean) {
-        updateActivitiesWhere({ it.id == activityId }) { activity ->
-            activity.copy(hidden = hidden)
-        }
+        // Not applied to a parent that a repost embeds: the backend never marks one as hidden
+        updateLoadedActivitiesWhere({ it.id == activityId }) { it.copy(hidden = hidden) }
     }
 
     override fun onBookmarkRemoved(bookmark: BookmarkData) {
@@ -491,7 +502,8 @@ internal class FeedStateImpl(
         val readIds = notificationStatus.readActivities.orEmpty()
         val seenIds = notificationStatus.seenActivities.orEmpty()
 
-        updateActivitiesWhere({ true }) { activity ->
+        // The status is about the items of this feed, not about the parents they embed
+        updateLoadedActivitiesWhere({ true }) { activity ->
             val isRead = activity.id.isMarked(activity.updatedAt, lastReadAt, readIds)
             val isSeen = activity.id.isMarked(activity.updatedAt, lastSeenAt, seenIds)
 
@@ -594,16 +606,32 @@ internal class FeedStateImpl(
         addFollow(follow)
     }
 
+    /** Updates the loaded and pinned activities that match [filter], not the parents they embed. */
+    private inline fun updateLoadedActivitiesWhere(
+        filter: (ActivityData) -> Boolean,
+        update: (ActivityData) -> ActivityData,
+    ) {
+        _activities.update { current -> current.updateIf(filter, update) }
+        _pinnedActivities.update { current ->
+            current.updateIf({ filter(it.activity) }) { pin ->
+                pin.copy(activity = update(pin.activity))
+            }
+        }
+    }
+
+    /**
+     * Updates the loaded and pinned activities that match [filter], and the parents they embed that
+     * match it, so that a repost shows the change to the activity it embeds.
+     */
     private inline fun updateActivitiesWhere(
         filter: (ActivityData) -> Boolean,
         update: (ActivityData) -> ActivityData,
     ) {
-        _activities.update { current -> current.updateIf(filter = filter, update = update) }
+        _activities.update { current -> current.map { it.updateWithParentIf(filter, update) } }
         _pinnedActivities.update { current ->
-            current.updateIf(
-                filter = { filter(it.activity) },
-                update = { pin -> pin.copy(activity = update(pin.activity)) },
-            )
+            current.map { pin ->
+                pin.copy(activity = pin.activity.updateWithParentIf(filter, update))
+            }
         }
     }
 }
@@ -673,6 +701,12 @@ internal interface FeedStateUpdates {
 
     /** Handles updates to the feed state when activity is updated. */
     fun onActivityUpdated(activity: ActivityData)
+
+    /**
+     * Handles an update to an activity that is not shown in the feed on its own. It is applied to
+     * the copies that loaded reposts embed as their parent.
+     */
+    fun onParentUpdated(activity: ActivityData)
 
     /** Handles updates to the feed state when an activity is removed. */
     fun onActivityRemoved(activityId: String)

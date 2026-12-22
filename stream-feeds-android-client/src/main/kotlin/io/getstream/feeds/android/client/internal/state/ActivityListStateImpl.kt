@@ -38,6 +38,8 @@ import io.getstream.feeds.android.client.internal.model.removeReaction
 import io.getstream.feeds.android.client.internal.model.removeVote
 import io.getstream.feeds.android.client.internal.model.update
 import io.getstream.feeds.android.client.internal.model.updateFeedOwnValues
+import io.getstream.feeds.android.client.internal.model.updateParentIf
+import io.getstream.feeds.android.client.internal.model.updateWithParentIf
 import io.getstream.feeds.android.client.internal.model.upsertBookmark
 import io.getstream.feeds.android.client.internal.model.upsertComment
 import io.getstream.feeds.android.client.internal.model.upsertCommentReaction
@@ -113,63 +115,58 @@ internal class ActivityListStateImpl(
                 update = { old -> old.update(activity) },
             )
         }
+        // A repost that embeds the activity shows the update too
+        onParentUpdated(activity)
+    }
+
+    override fun onParentUpdated(activity: ActivityData) {
+        _activities.update { current ->
+            current.map { loaded ->
+                loaded.updateParentIf({ it.id == activity.id }) { it.update(activity) }
+            }
+        }
     }
 
     override fun onActivityHidden(activityId: String, hidden: Boolean) {
+        // Not applied to a parent that a repost embeds: the backend never marks one as hidden
         _activities.update { current ->
             current.updateIf({ it.id == activityId }) { activity -> activity.copy(hidden = hidden) }
         }
     }
 
     override fun onBookmarkRemoved(bookmark: BookmarkData) {
-        _activities.update { current ->
-            current.updateIf({ it.id == bookmark.activity.id }) { activity ->
-                activity.deleteBookmark(bookmark, currentUserId)
-            }
+        updateActivitiesWhere({ it.id == bookmark.activity.id }) { activity ->
+            activity.deleteBookmark(bookmark, currentUserId)
         }
     }
 
     override fun onBookmarkFolderRemoved(folderId: String) {
-        _activities.update { current ->
-            current.updateIf({ it.hasOwnBookmarkInFolder(folderId) }) { activity ->
-                activity.removeOwnBookmarksInFolder(folderId)
-            }
+        updateActivitiesWhere({ it.hasOwnBookmarkInFolder(folderId) }) { activity ->
+            activity.removeOwnBookmarksInFolder(folderId)
         }
     }
 
     override fun onBookmarkUpserted(bookmark: BookmarkData) {
-        _activities.update { current ->
-            current.updateIf({ it.id == bookmark.activity.id }) { activity ->
-                activity.upsertBookmark(bookmark, currentUserId)
-            }
+        updateActivitiesWhere({ it.id == bookmark.activity.id }) { activity ->
+            activity.upsertBookmark(bookmark, currentUserId)
         }
     }
 
     override fun onCommentUpserted(comment: CommentData) {
-        _activities.update { current ->
-            current.updateIf({ it.id == comment.objectId }) { activity ->
-                activity.upsertComment(comment)
-            }
+        updateActivitiesWhere({ it.id == comment.objectId }) { activity ->
+            activity.upsertComment(comment)
         }
     }
 
     override fun onCommentRemoved(comment: CommentData) {
-        _activities.update { current ->
-            current.map { activity ->
-                if (activity.id == comment.objectId) {
-                    activity.removeComment(comment.id)
-                } else {
-                    activity
-                }
-            }
+        updateActivitiesWhere({ it.id == comment.objectId }) { activity ->
+            activity.removeComment(comment.id)
         }
     }
 
     override fun onCommentReactionRemoved(comment: CommentData, reaction: FeedsReactionData) {
-        _activities.update { current ->
-            current.updateIf({ it.id == comment.objectId }) { activity ->
-                activity.removeCommentReaction(comment, reaction, currentUserId)
-            }
+        updateActivitiesWhere({ it.id == comment.objectId }) { activity ->
+            activity.removeCommentReaction(comment, reaction, currentUserId)
         }
     }
 
@@ -178,49 +175,37 @@ internal class ActivityListStateImpl(
         reaction: FeedsReactionData,
         enforceUnique: Boolean,
     ) {
-        _activities.update { current ->
-            current.updateIf({ it.id == comment.objectId }) { activity ->
-                activity.upsertCommentReaction(comment, reaction, currentUserId, enforceUnique)
-            }
+        updateActivitiesWhere({ it.id == comment.objectId }) { activity ->
+            activity.upsertCommentReaction(comment, reaction, currentUserId, enforceUnique)
         }
     }
 
     override fun onFeedOwnValuesUpdated(map: Map<FeedId, FeedOwnValues>) {
-        _activities.update { current ->
-            current.map { activity ->
-                activity.currentFeed?.fid?.let(map::get)?.let(activity::updateFeedOwnValues)
-                    ?: activity
-            }
+        updateActivitiesWhere({ it.currentFeed?.fid in map }) { activity ->
+            // The null path should never be hit because of the filter above
+            activity.currentFeed?.fid?.let(map::get)?.let(activity::updateFeedOwnValues) ?: activity
         }
     }
 
     override fun onPollDeleted(pollId: String) {
-        _activities.update { current ->
-            current.updateIf({ it.poll?.id == pollId }) { it.copy(poll = null) }
-        }
+        updateActivitiesWhere({ it.poll?.id == pollId }) { it.copy(poll = null) }
     }
 
     override fun onPollUpdated(poll: PollData) {
-        _activities.update { current ->
-            current.updateIf({ it.poll?.id == poll.id }) { activity ->
-                activity.copy(poll = activity.poll?.update(poll))
-            }
+        updateActivitiesWhere({ it.poll?.id == poll.id }) { activity ->
+            activity.copy(poll = activity.poll?.update(poll))
         }
     }
 
     override fun onPollVoteRemoved(poll: PollData, vote: PollVoteData) {
-        _activities.update { current ->
-            current.updateIf({ it.poll?.id == poll.id }) { activity ->
-                activity.copy(poll = activity.poll?.removeVote(poll, vote, currentUserId))
-            }
+        updateActivitiesWhere({ it.poll?.id == poll.id }) { activity ->
+            activity.copy(poll = activity.poll?.removeVote(poll, vote, currentUserId))
         }
     }
 
     override fun onPollVoteUpserted(poll: PollData, vote: PollVoteData) {
-        _activities.update { current ->
-            current.updateIf({ it.poll?.id == poll.id }) { activity ->
-                activity.copy(poll = activity.poll?.upsertVote(poll, vote, currentUserId))
-            }
+        updateActivitiesWhere({ it.poll?.id == poll.id }) { activity ->
+            activity.copy(poll = activity.poll?.upsertVote(poll, vote, currentUserId))
         }
     }
 
@@ -229,19 +214,26 @@ internal class ActivityListStateImpl(
         activity: ActivityData,
         enforceUnique: Boolean,
     ) {
-        _activities.update { current ->
-            current.updateIf({ it.id == reaction.activityId }) {
-                it.upsertReaction(activity, reaction, currentUserId, enforceUnique)
-            }
+        updateActivitiesWhere({ it.id == reaction.activityId }) {
+            it.upsertReaction(activity, reaction, currentUserId, enforceUnique)
         }
     }
 
     override fun onReactionRemoved(reaction: FeedsReactionData, activity: ActivityData) {
-        _activities.update { current ->
-            current.updateIf({ it.id == reaction.activityId }) {
-                it.removeReaction(activity, reaction, currentUserId)
-            }
+        updateActivitiesWhere({ it.id == reaction.activityId }) {
+            it.removeReaction(activity, reaction, currentUserId)
         }
+    }
+
+    /**
+     * Updates the loaded activities that match [filter], and the parents they embed that match it,
+     * so that a repost shows the change to the activity it embeds.
+     */
+    private inline fun updateActivitiesWhere(
+        filter: (ActivityData) -> Boolean,
+        update: (ActivityData) -> ActivityData,
+    ) {
+        _activities.update { current -> current.map { it.updateWithParentIf(filter, update) } }
     }
 }
 
@@ -283,6 +275,14 @@ internal interface ActivityListStateUpdates {
      * @param activity The activity data.
      */
     fun onActivityUpserted(activity: ActivityData)
+
+    /**
+     * Called when an activity that does not belong in the list is updated. It is applied to the
+     * copies that loaded reposts embed as their parent.
+     *
+     * @param activity The updated activity data.
+     */
+    fun onParentUpdated(activity: ActivityData)
 
     /**
      * Called when an activity is hidden or unhidden.
