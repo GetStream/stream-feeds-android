@@ -417,7 +417,8 @@ internal class CommentReplyListStateImplTest {
                     threadedCommentData("reply-1", parentId = "comment-1").copy(score = 1),
                     threadedCommentData("reply-2", parentId = "comment-1").copy(score = 8),
                 )
-            state.onQueryReplies(PaginationResult(loaded, PaginationData("next")))
+            // A first page replaces the list as it is, so the loaded replies stay out of order
+            state.onQueryReplies(PaginationResult(loaded, PaginationData("next")), replace = true)
 
             val page =
                 listOf(
@@ -433,7 +434,7 @@ internal class CommentReplyListStateImplTest {
         }
 
     @Test
-    fun `on onQueryReplies after an event added a newer reply, keep that reply in its place`() =
+    fun `on onQueryReplies after an event added a newer reply, move that reply after the page`() =
         runTest {
             val oldestFirst = CommentRepliesQuery("comment-1", sort = CommentsSort.First)
             val state = CommentReplyListStateImpl(oldestFirst, currentUserId)
