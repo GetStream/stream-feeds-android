@@ -1415,7 +1415,8 @@ public abstract interface class io/getstream/feeds/android/client/api/state/Acti
 	public abstract fun deletePoll-IoAF18A (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun deletePollOption-gIAlu-s (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun deletePollVote-gIAlu-s (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun get-IoAF18A (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun get-gIAlu-s (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun get-gIAlu-s$default (Lio/getstream/feeds/android/client/api/state/Activity;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun getActivityId ()Ljava/lang/String;
 	public abstract fun getComment-gIAlu-s (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getFid ()Lio/getstream/feeds/android/client/api/model/FeedId;
@@ -1440,6 +1441,7 @@ public final class io/getstream/feeds/android/client/api/state/Activity$DefaultI
 	public static synthetic fun addCommentsBatch-0E7RQCE$default (Lio/getstream/feeds/android/client/api/state/Activity;Ljava/util/List;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun deleteComment-BWLJW6A$default (Lio/getstream/feeds/android/client/api/state/Activity;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Boolean;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun deleteCommentReaction-BWLJW6A$default (Lio/getstream/feeds/android/client/api/state/Activity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun get-gIAlu-s$default (Lio/getstream/feeds/android/client/api/state/Activity;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun queryMoreComments-gIAlu-s$default (Lio/getstream/feeds/android/client/api/state/Activity;Ljava/lang/Integer;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 

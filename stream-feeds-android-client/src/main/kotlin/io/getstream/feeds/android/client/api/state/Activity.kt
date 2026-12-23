@@ -57,10 +57,16 @@ public interface Activity {
      * Fetches the current state of the activity. This method retrieves the latest activity data
      * from the server and updates the local state.
      *
+     * By default, this also loads the first page of the activity's comments into
+     * [ActivityState.comments], requested at the same time as the activity. Pass `withComments =
+     * false` to fetch only the activity; the comments can still be loaded later with
+     * [queryComments].
+     *
+     * @param withComments Whether to also load the first page of comments. Defaults to `true`.
      * @return A [Result] containing the current [ActivityData] if successful, or an error if the
-     *   operation fails.
+     *   activity request fails. Failing to load the comments does not fail the result.
      */
-    public suspend fun get(): Result<ActivityData>
+    public suspend fun get(withComments: Boolean = true): Result<ActivityData>
 
     /**
      * Queries comments for this activity.

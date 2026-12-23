@@ -226,6 +226,33 @@ internal class ActivityImplTest {
         assertEquals(activityData, result.getOrNull())
         assertEquals(activityData, activity.state.activity.value)
         verify { stateEventListener.onEvent(ActivityUpdated(FidScope.unknown, activityData)) }
+        coVerify { activityCommentListImpl.get() }
+    }
+
+    @Test
+    fun `on get when loading comments fails, return the activity`() = runTest {
+        val activityData = activityData("activityId")
+        coEvery { activitiesRepository.getActivity("activityId", "fr") } returns
+            Result.success(activityData)
+        coEvery { activityCommentListImpl.get() } returns Result.failure(Exception("Failed"))
+
+        val result = activity.get()
+
+        assertEquals(activityData, result.getOrNull())
+        assertEquals(activityData, activity.state.activity.value)
+    }
+
+    @Test
+    fun `on get without comments, fetch only the activity`() = runTest {
+        val activityData = activityData("activityId")
+        coEvery { activitiesRepository.getActivity("activityId", "fr") } returns
+            Result.success(activityData)
+
+        val result = activity.get(withComments = false)
+
+        assertEquals(activityData, result.getOrNull())
+        assertEquals(activityData, activity.state.activity.value)
+        coVerify(exactly = 0) { activityCommentListImpl.get() }
     }
 
     @Test
