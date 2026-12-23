@@ -69,13 +69,14 @@ internal class CommentReplyListStateImpl(
         if (replace) {
             _replies.update { result.models }
         } else {
-            // Add the new page after the loaded replies. A reply that an event already added is
-            // replaced by the one from the page, where the backend sorted it. The pages are not
-            // merged by the comparator: for the score based sorts, events can change the score
-            // of a loaded reply, so the loaded replies may no longer be in that order
+            // Join the new page with the loaded replies and sort the result. A reply that an
+            // event already added is replaced by the one from the page. The whole list is sorted
+            // rather than merged, so it does not matter if the loaded replies are no longer in
+            // order: events can add a reply that belongs to a later page, or change the score
+            // of a loaded one
             _replies.update { current ->
                 val pageIds = result.models.mapTo(mutableSetOf(), ThreadedCommentData::id)
-                current.filterNot { it.id in pageIds } + result.models
+                (current.filterNot { it.id in pageIds } + result.models).sortedWith(comparator)
             }
         }
     }

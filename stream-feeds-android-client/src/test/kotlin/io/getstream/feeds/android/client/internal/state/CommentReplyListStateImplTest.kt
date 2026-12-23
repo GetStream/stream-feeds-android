@@ -407,11 +407,11 @@ internal class CommentReplyListStateImplTest {
         }
 
     @Test
-    fun `on onQueryReplies after a loaded reply changed place in the sort, keep the page order`() =
+    fun `on onQueryReplies after a loaded reply changed place in the sort, sort the whole list`() =
         runTest {
             val top = CommentRepliesQuery("comment-1", sort = CommentsSort.Top)
             val state = CommentReplyListStateImpl(top, currentUserId)
-            // Loaded in the order the backend gave, which the scores no longer match
+            // Loaded in an order that the scores no longer match
             val loaded =
                 listOf(
                     threadedCommentData("reply-1", parentId = "comment-1").copy(score = 1),
@@ -426,7 +426,35 @@ internal class CommentReplyListStateImplTest {
                 )
             state.onQueryReplies(PaginationResult(page, PaginationData()))
 
-            assertEquals(loaded + page, state.replies.value)
+            assertEquals(
+                listOf("reply-2", "reply-3", "reply-4", "reply-1"),
+                state.replies.value.map { it.id },
+            )
+        }
+
+    @Test
+    fun `on onQueryReplies after an event added a newer reply, keep that reply in its place`() =
+        runTest {
+            val oldestFirst = CommentRepliesQuery("comment-1", sort = CommentsSort.First)
+            val state = CommentReplyListStateImpl(oldestFirst, currentUserId)
+            fun reply(n: Int) =
+                threadedCommentData(
+                    "reply-$n",
+                    parentId = "comment-1",
+                    createdAt = Date(n.toLong()),
+                )
+            state.onQueryReplies(PaginationResult(listOf(reply(1), reply(2)), PaginationData("n")))
+
+            // A new reply, created after the ones of the next page
+            state.onCommentUpserted(
+                commentData("reply-9", parentId = "comment-1", createdAt = Date(9))
+            )
+            state.onQueryReplies(PaginationResult(listOf(reply(3), reply(4)), PaginationData()))
+
+            assertEquals(
+                listOf("reply-1", "reply-2", "reply-3", "reply-4", "reply-9"),
+                state.replies.value.map { it.id },
+            )
         }
 
     private fun setupInitialReplies(vararg replies: ThreadedCommentData) {
