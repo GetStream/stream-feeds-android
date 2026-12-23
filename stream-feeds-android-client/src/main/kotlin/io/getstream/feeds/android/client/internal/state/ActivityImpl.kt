@@ -104,9 +104,9 @@ internal class ActivityImpl(
     override val state: ActivityState
         get() = _state
 
-    override suspend fun get(withComments: Boolean): Result<ActivityData> = coroutineScope {
+    override suspend fun get(includeComments: Boolean): Result<ActivityData> = coroutineScope {
         // The comment list updates the state itself; only the activity result is returned.
-        val comments = if (withComments) async { queryComments() } else null
+        val comments = if (includeComments) async { queryComments() } else null
         val activity =
             activitiesRepository.getActivity(activityId, language).onSuccess {
                 // The event keeps the current user's data of a loaded activity, as it is meant
