@@ -61,8 +61,8 @@ public interface Activity {
      * [ActivityState.comments], requested at the same time as the activity. Pass `includeComments =
      * false` to fetch only the activity; the comments can still be loaded later with
      * [queryComments]. Until then, [ActivityState.comments] is incomplete: it holds only the
-     * comments added through real-time events, and [queryMoreComments] returns an empty list
-     * without making a request.
+     * comments delivered through state update events (real-time events or mutations on this
+     * activity), and [queryMoreComments] returns an empty list without making a request.
      *
      * @param includeComments Whether to also load the first page of comments. Defaults to `true`.
      * @return A [Result] containing the current [ActivityData] if successful, or an error if the

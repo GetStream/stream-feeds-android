@@ -260,6 +260,7 @@ internal class ActivityImplTest {
 
         activity.get()
 
+        coVerify(exactly = 1) { activityCommentListImpl.get() }
         assertEquals(100, currentTime)
     }
 
