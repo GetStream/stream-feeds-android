@@ -30,7 +30,6 @@ import io.getstream.feeds.android.client.internal.model.update
 import io.getstream.feeds.android.client.internal.model.upsertNestedReply
 import io.getstream.feeds.android.client.internal.model.upsertReaction
 import io.getstream.feeds.android.client.internal.state.query.toComparator
-import io.getstream.feeds.android.client.internal.utils.mergeSorted
 import io.getstream.feeds.android.client.internal.utils.upsertSorted
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -70,10 +69,13 @@ internal class CommentReplyListStateImpl(
         if (replace) {
             _replies.update { result.models }
         } else {
-            // Merge the new replies with the existing ones (keeping the sort order). A reply that
-            // an event already added is replaced by the one from the page
+            // Add the new page after the loaded replies. A reply that an event already added is
+            // replaced by the one from the page, where the backend sorted it. The pages are not
+            // merged by the comparator: for the score based sorts, events can change the score
+            // of a loaded reply, so the loaded replies may no longer be in that order
             _replies.update { current ->
-                current.mergeSorted(result.models, ThreadedCommentData::id, comparator)
+                val pageIds = result.models.mapTo(mutableSetOf(), ThreadedCommentData::id)
+                current.filterNot { it.id in pageIds } + result.models
             }
         }
     }

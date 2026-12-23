@@ -406,6 +406,29 @@ internal class CommentReplyListStateImplTest {
             assertEquals(listOf(first, second, third), state.replies.value)
         }
 
+    @Test
+    fun `on onQueryReplies after a loaded reply changed place in the sort, keep the page order`() =
+        runTest {
+            val top = CommentRepliesQuery("comment-1", sort = CommentsSort.Top)
+            val state = CommentReplyListStateImpl(top, currentUserId)
+            // Loaded in the order the backend gave, which the scores no longer match
+            val loaded =
+                listOf(
+                    threadedCommentData("reply-1", parentId = "comment-1").copy(score = 1),
+                    threadedCommentData("reply-2", parentId = "comment-1").copy(score = 8),
+                )
+            state.onQueryReplies(PaginationResult(loaded, PaginationData("next")))
+
+            val page =
+                listOf(
+                    threadedCommentData("reply-3", parentId = "comment-1").copy(score = 5),
+                    threadedCommentData("reply-4", parentId = "comment-1").copy(score = 4),
+                )
+            state.onQueryReplies(PaginationResult(page, PaginationData()))
+
+            assertEquals(loaded + page, state.replies.value)
+        }
+
     private fun setupInitialReplies(vararg replies: ThreadedCommentData) {
         val result =
             PaginationResult(models = replies.toList(), pagination = PaginationData("next"))
