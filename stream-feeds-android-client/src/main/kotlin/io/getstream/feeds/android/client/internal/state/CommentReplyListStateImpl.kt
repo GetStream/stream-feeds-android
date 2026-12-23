@@ -26,9 +26,12 @@ import io.getstream.feeds.android.client.internal.model.PaginationResult
 import io.getstream.feeds.android.client.internal.model.containsNested
 import io.getstream.feeds.android.client.internal.model.removeComment
 import io.getstream.feeds.android.client.internal.model.removeReaction
+import io.getstream.feeds.android.client.internal.model.update
 import io.getstream.feeds.android.client.internal.model.upsertNestedReply
 import io.getstream.feeds.android.client.internal.model.upsertReaction
 import io.getstream.feeds.android.client.internal.state.query.toComparator
+import io.getstream.feeds.android.client.internal.utils.mergeSorted
+import io.getstream.feeds.android.client.internal.utils.upsertSorted
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -67,8 +70,11 @@ internal class CommentReplyListStateImpl(
         if (replace) {
             _replies.update { result.models }
         } else {
-            // Merge the new replies with the existing ones (keeping the sort order)
-            _replies.update { current -> current + result.models }
+            // Merge the new replies with the existing ones (keeping the sort order). A reply that
+            // an event already added is replaced by the one from the page
+            _replies.update { current ->
+                current.mergeSorted(result.models, ThreadedCommentData::id, comparator)
+            }
         }
     }
 
@@ -90,7 +96,7 @@ internal class CommentReplyListStateImpl(
             // Comment is not a reply, ignore it
             return
         }
-        _replies.update { current -> current.map { it.upsertNestedReply(comment, comparator) } }
+        _replies.update { current -> current.upsert(comment) }
     }
 
     override fun onCommentUpdated(comment: CommentData) {
@@ -98,13 +104,24 @@ internal class CommentReplyListStateImpl(
         // An updated reply that is not loaded is not a new one: adding it would also count it as
         // a new reply of its parent
         _replies.update { current ->
-            if (current.any { it.containsNested(comment.id) }) {
-                current.map { it.upsertNestedReply(comment, comparator) }
-            } else {
-                current
-            }
+            if (current.any { it.containsNested(comment.id) }) current.upsert(comment) else current
         }
     }
+
+    private fun List<ThreadedCommentData>.upsert(reply: CommentData): List<ThreadedCommentData> =
+        if (reply.parentId == query.commentId) {
+            // A direct reply of the queried comment belongs to the list itself: its parent is not
+            // one of the loaded replies
+            upsertSorted(
+                element = ThreadedCommentData(reply),
+                idSelector = ThreadedCommentData::id,
+                comparator = comparator,
+                update = { it.update(reply) },
+            )
+        } else {
+            // Otherwise, search for the parent in the loaded replies and add it to its replies
+            map { parent -> parent.upsertNestedReply(reply, comparator) }
+        }
 
     override fun onCommentReactionUpserted(
         comment: CommentData,
