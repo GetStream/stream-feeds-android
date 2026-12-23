@@ -58,6 +58,8 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -226,6 +228,53 @@ internal class ActivityImplTest {
         assertEquals(activityData, result.getOrNull())
         assertEquals(activityData, activity.state.activity.value)
         verify { stateEventListener.onEvent(ActivityUpdated(FidScope.unknown, activityData)) }
+        coVerify { activityCommentListImpl.get() }
+    }
+
+    @Test
+    fun `on get when loading comments fails, return the activity`() = runTest {
+        val activityData = activityData("activityId")
+        coEvery { activitiesRepository.getActivity("activityId", "fr") } returns
+            Result.success(activityData)
+        coEvery { activityCommentListImpl.get() } returns Result.failure(Exception("Failed"))
+
+        val result = activity.get()
+
+        assertEquals(activityData, result.getOrNull())
+        assertEquals(activityData, activity.state.activity.value)
+    }
+
+    @Test
+    fun `on get, request the activity and the comments at the same time`() = runTest {
+        val activityData = activityData("activityId")
+        coEvery { activitiesRepository.getActivity("activityId", "fr") } coAnswers
+            {
+                delay(100)
+                Result.success(activityData)
+            }
+        coEvery { activityCommentListImpl.get() } coAnswers
+            {
+                delay(100)
+                Result.success(emptyList())
+            }
+
+        activity.get()
+
+        coVerify(exactly = 1) { activityCommentListImpl.get() }
+        assertEquals(100, currentTime)
+    }
+
+    @Test
+    fun `on get without comments, fetch only the activity`() = runTest {
+        val activityData = activityData("activityId")
+        coEvery { activitiesRepository.getActivity("activityId", "fr") } returns
+            Result.success(activityData)
+
+        val result = activity.get(includeComments = false)
+
+        assertEquals(activityData, result.getOrNull())
+        assertEquals(activityData, activity.state.activity.value)
+        coVerify(exactly = 0) { activityCommentListImpl.get() }
     }
 
     @Test

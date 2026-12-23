@@ -53,6 +53,8 @@ import io.getstream.feeds.android.network.models.UpdateCommentRequest
 import io.getstream.feeds.android.network.models.UpdatePollOptionRequest
 import io.getstream.feeds.android.network.models.UpdatePollPartialRequest
 import io.getstream.feeds.android.network.models.UpdatePollRequest
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 /**
  * A class representing a single activity in a feed.
@@ -102,7 +104,9 @@ internal class ActivityImpl(
     override val state: ActivityState
         get() = _state
 
-    override suspend fun get(): Result<ActivityData> {
+    override suspend fun get(includeComments: Boolean): Result<ActivityData> = coroutineScope {
+        // The comment list updates the state itself; only the activity result is returned.
+        val comments = if (includeComments) async { queryComments() } else null
         val activity =
             activitiesRepository.getActivity(activityId, language).onSuccess {
                 // The event keeps the current user's data of a loaded activity, as it is meant
@@ -111,9 +115,8 @@ internal class ActivityImpl(
                 subscriptionManager.onEvent(StateUpdateEvent.ActivityUpdated(FidScope.unknown, it))
                 it.currentFeed?.let(feedOwnValuesRepository::cache)
             }
-        // Query the comments as well (state will be updated automatically)
-        queryComments()
-        return activity
+        comments?.await()
+        activity
     }
 
     /**
