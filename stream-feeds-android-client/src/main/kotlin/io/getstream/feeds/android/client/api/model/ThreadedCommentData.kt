@@ -114,7 +114,7 @@ public data class ThreadedCommentData(
     public val downvoteCount: Int,
     public val editedAt: Date?,
     public val hidden: Boolean,
-    public val id: String,
+    public override val id: String,
     public val latestReactions: List<FeedsReactionData>,
     public val mentionedUsers: List<UserData>,
     public val meta: RepliesMeta?,

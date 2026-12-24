@@ -600,7 +600,7 @@ public final class io/getstream/feeds/android/client/api/model/CommentData : io/
 	public final fun getDownvoteCount ()I
 	public final fun getEditedAt ()Ljava/util/Date;
 	public final fun getHidden ()Z
-	public final fun getId ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
 	public final fun getLatestReactions ()Ljava/util/List;
 	public final fun getMentionedUsers ()Ljava/util/List;
 	public final fun getModeration ()Lio/getstream/feeds/android/client/api/model/Moderation;
@@ -1303,7 +1303,7 @@ public final class io/getstream/feeds/android/client/api/model/ThreadedCommentDa
 	public final fun getDownvoteCount ()I
 	public final fun getEditedAt ()Ljava/util/Date;
 	public final fun getHidden ()Z
-	public final fun getId ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
 	public final fun getLatestReactions ()Ljava/util/List;
 	public final fun getMentionedUsers ()Ljava/util/List;
 	public final fun getMeta ()Lio/getstream/feeds/android/network/models/RepliesMeta;
