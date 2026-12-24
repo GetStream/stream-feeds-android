@@ -70,6 +70,21 @@ internal class ActivityCommentListStateImplTest {
     }
 
     @Test
+    fun `onQueryComments after a reaction lowered the score of a loaded comment, sort the whole list`() {
+        val state = ActivityCommentListStateImpl(query.copy(sort = CommentsSort.Top), "user-1")
+        val page1 = listOf(threadedCommentData(id = "z"), threadedCommentData(id = "y"))
+        val page2 = listOf(threadedCommentData(id = "x"), threadedCommentData(id = "w"))
+        val downvotedZ = commentData(id = "z").copy(score = -1)
+        val downvote = feedsReactionData(commentId = "z", type = "downvote", userId = "user-2")
+        state.onQueryComments(PaginationResult(page1, PaginationData()))
+        state.onCommentReactionUpserted(downvotedZ, downvote, enforceUnique = false)
+
+        state.onQueryComments(PaginationResult(page2, PaginationData()))
+
+        assertEquals(listOf("y", "x", "w", "z"), state.comments.value.map { it.id })
+    }
+
+    @Test
     fun `onCommentAdded when has no parent, then add it at the top-level in the correct position`() {
         val comment1 = commentData(id = "c1", createdAt = Date(1))
         val comment2 = commentData(id = "c2", createdAt = Date(2))

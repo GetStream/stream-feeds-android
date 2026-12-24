@@ -31,7 +31,6 @@ import io.getstream.feeds.android.client.internal.model.update
 import io.getstream.feeds.android.client.internal.model.upsertNestedReply
 import io.getstream.feeds.android.client.internal.model.upsertReaction
 import io.getstream.feeds.android.client.internal.state.query.toComparator
-import io.getstream.feeds.android.client.internal.utils.mergeSorted
 import io.getstream.feeds.android.client.internal.utils.upsertSorted
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -72,8 +71,13 @@ internal class ActivityCommentListStateImpl(
         if (replace) {
             _comments.update { result.models }
         } else {
+            // The loaded comments may be out of order by now, as a reaction changes the score of a
+            // comment without moving it, so the whole list is sorted, not only merged with the page
             _comments.update { current ->
-                current.mergeSorted(result.models, ThreadedCommentData::id, commentsComparator)
+                val pageIds = result.models.mapTo(mutableSetOf(), ThreadedCommentData::id)
+                (current.filterNot { it.id in pageIds } + result.models).sortedWith(
+                    commentsComparator
+                )
             }
         }
     }

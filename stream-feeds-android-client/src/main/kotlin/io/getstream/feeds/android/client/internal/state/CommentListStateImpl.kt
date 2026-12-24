@@ -27,7 +27,6 @@ import io.getstream.feeds.android.client.internal.model.update
 import io.getstream.feeds.android.client.internal.model.upsertReaction
 import io.getstream.feeds.android.client.internal.state.query.matches
 import io.getstream.feeds.android.client.internal.state.query.toComparator
-import io.getstream.feeds.android.client.internal.utils.mergeSorted
 import io.getstream.feeds.android.client.internal.utils.updateIf
 import io.getstream.feeds.android.client.internal.utils.upsertSorted
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,9 +72,11 @@ internal class CommentListStateImpl(
             // Replace the current comments with the new ones
             _comments.update { result.models }
         } else {
-            // Merge the new comments with the existing ones (keeping the sort order)
+            // The loaded comments may be out of order by now, as a reaction changes the score of a
+            // comment without moving it, so the whole list is sorted, not only merged with the page
             _comments.update { current ->
-                current.mergeSorted(result.models, CommentData::id, comparator)
+                val pageIds = result.models.mapTo(mutableSetOf(), CommentData::id)
+                (current.filterNot { it.id in pageIds } + result.models).sortedWith(comparator)
             }
         }
     }

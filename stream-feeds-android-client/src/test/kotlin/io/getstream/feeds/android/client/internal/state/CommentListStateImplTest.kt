@@ -55,6 +55,24 @@ internal class CommentListStateImplTest {
     }
 
     @Test
+    fun `onQueryComments after a reaction lowered the score of a loaded comment, sort the whole list`() {
+        val state =
+            CommentListStateImpl(CommentsQuery(null, sort = CommentsSort.Top), currentUserId)
+        val commentZ = commentData("z")
+        val commentY = commentData("y")
+        val commentX = commentData("x")
+        val commentW = commentData("w")
+        val downvotedZ = commentZ.copy(score = -1)
+        val downvote = feedsReactionData(commentId = "z", type = "downvote", userId = "other")
+        state.onQueryComments(PaginationResult(listOf(commentZ, commentY), PaginationData()))
+        state.onCommentReactionUpserted(downvotedZ, downvote, enforceUnique = false)
+
+        state.onQueryComments(PaginationResult(listOf(commentX, commentW), PaginationData()))
+
+        assertEquals(listOf("y", "x", "w", "z"), state.comments.value.map(CommentData::id))
+    }
+
+    @Test
     fun `onCommentUpdated, update the comment in the list`() {
         val comment1 = commentData("1", text = "First", createdAt = Date(3))
         val comment2 = commentData("2", text = "Second", createdAt = Date(4))
