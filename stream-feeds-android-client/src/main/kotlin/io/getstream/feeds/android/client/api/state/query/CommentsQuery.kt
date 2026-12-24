@@ -222,6 +222,7 @@ public sealed interface CommentsSort {
 }
 
 internal interface CommentsSortDataFields {
+    val id: String
     val createdAt: Date
     val confidenceScore: Double
     val controversyScore: Double?

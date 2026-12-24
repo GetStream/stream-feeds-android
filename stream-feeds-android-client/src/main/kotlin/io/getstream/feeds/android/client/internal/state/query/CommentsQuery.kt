@@ -50,17 +50,26 @@ internal fun CommentsSort.toRequest(): QueryCommentsRequest.Sort =
         CommentsSort.Top -> QueryCommentsRequest.Sort.Top
     }
 
+/**
+ * The order the API returns comments in for this sort. For the score based sorts, comments with the
+ * same score are ordered by descending id, as the API does: ties are common there, and with another
+ * tie-breaker comments would change place when a page is joined with the loaded ones. The date
+ * based sorts have no tie-breaker, so comments with the same date keep the order they have.
+ */
 internal fun CommentsSort?.toComparator(): Comparator<CommentsSortDataFields> =
     when (this) {
         CommentsSort.Top ->
             compareByDescending(CommentsSortDataFields::score)
-                .thenByDescending(CommentsSortDataFields::createdAt)
+                .thenByDescending(CommentsSortDataFields::id)
 
         CommentsSort.Best ->
             compareByDescending(CommentsSortDataFields::confidenceScore)
-                .thenByDescending(CommentsSortDataFields::createdAt)
+                .thenByDescending(CommentsSortDataFields::id)
 
-        CommentsSort.Controversial -> compareByDescending { it.controversyScore ?: -1.0 }
+        CommentsSort.Controversial ->
+            compareByDescending<CommentsSortDataFields> { it.controversyScore ?: -1.0 }
+                .thenByDescending(CommentsSortDataFields::id)
+
         CommentsSort.First -> compareBy(CommentsSortDataFields::createdAt)
         CommentsSort.Last,
         null -> compareByDescending(CommentsSortDataFields::createdAt)

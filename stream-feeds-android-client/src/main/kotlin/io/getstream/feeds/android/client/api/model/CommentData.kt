@@ -106,7 +106,7 @@ public data class CommentData(
     val downvoteCount: Int,
     val editedAt: Date?,
     val hidden: Boolean,
-    val id: String,
+    override val id: String,
     val latestReactions: List<FeedsReactionData>,
     val mentionedUsers: List<UserData>,
     val moderation: Moderation?,
